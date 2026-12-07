@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MetricCard } from "@/components/metrics/cards/metric-card";
 
 const data = [
@@ -10,6 +11,18 @@ const data = [
 const getLabel = (key: string) => (key === "true" ? "Presencial" : "Não presencial");
 
 describe("MetricCard — hint and sub-items", () => {
+  // Radix Tooltip measures its content with ResizeObserver, absent in jsdom
+  beforeAll(() => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+  });
+
   it("renders a hint next to the label of the matching row only", () => {
     render(
       <MetricCard
@@ -72,5 +85,32 @@ describe("MetricCard — hint and sub-items", () => {
     );
     expect(screen.getByText("Presencial")).toBeInTheDocument();
     expect(screen.queryByText("Inclui actos médicos")).not.toBeInTheDocument();
+  });
+
+  it("shows a sub-item tooltip on hover", async () => {
+    render(
+      <MetricCard
+        title="Atendimento"
+        data={data}
+        getKey={(i) => i.presential}
+        getLabel={getLabel}
+        getSubItems={(key) =>
+          key === "false"
+            ? [
+                {
+                  key: "phone",
+                  label: "Consultas Telefónicas",
+                  count: 3,
+                  tooltip: "Inclui todas as tipologias, exceto actos médicos",
+                },
+              ]
+            : []
+        }
+      />
+    );
+    await userEvent.hover(screen.getByText("Consultas Telefónicas"));
+    expect(
+      await screen.findByRole("tooltip")
+    ).toHaveTextContent("Inclui todas as tipologias, exceto actos médicos");
   });
 });

@@ -125,6 +125,8 @@ export function ConsultationsTab({
                         {
                           key: "phone",
                           label: "Consultas Telefónicas",
+                          tooltip:
+                            "Inclui todas as tipologias, exceto actos médicos",
                           count: metrics.phoneConsultations,
                         },
                       ]

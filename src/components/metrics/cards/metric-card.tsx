@@ -1,12 +1,19 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 /** A breakdown of one row; its percentage is taken over the card total. */
 export interface MetricCardSubItem {
   key: string;
   label: string;
   count: number;
+  /** Explains how the sub-item is counted; shown on hover. */
+  tooltip?: string;
 }
 
 interface MetricCardProps<T extends { count: number }> {
@@ -102,9 +109,22 @@ export function MetricCard<T extends { count: number }>({
                       className="ml-4 space-y-1 border-l pl-3"
                     >
                       <div className="flex justify-between items-center">
-                        <span className="text-xs font-medium text-muted-foreground">
-                          {sub.label}
-                        </span>
+                        {sub.tooltip ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="text-xs font-medium text-muted-foreground cursor-help underline decoration-dotted underline-offset-2">
+                                {sub.label}
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-[260px]">
+                              {sub.tooltip}
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          <span className="text-xs font-medium text-muted-foreground">
+                            {sub.label}
+                          </span>
+                        )}
                         <span className="text-xs font-semibold">
                           {sub.count}
                         </span>
