@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  getMetricsImplicitFilters,
   getSexLabel,
   mapEnabledFieldsToDataFields,
 } from "@/components/metrics/helpers";
+import {
+  METRICS_CONSULTATIONS_ENABLED_FIELDS,
+  METRICS_GENERAL_ENABLED_FIELDS,
+} from "@/constants";
 
 // ---------------------------------------------------------------------------
 // getSexLabel
@@ -82,5 +87,29 @@ describe("mapEnabledFieldsToDataFields", () => {
 
   it("returns an empty array for an empty input", () => {
     expect(mapEnabledFieldsToDataFields([])).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Geral / Unidade tabs are scoped to the specialty's main location
+// ---------------------------------------------------------------------------
+
+describe("getMetricsImplicitFilters", () => {
+  it("scopes MGF metrics to the unit location", () => {
+    expect(getMetricsImplicitFilters("mgf")).toEqual({ location: "unidade" });
+  });
+
+  it("returns no filters without a specialty", () => {
+    expect(getMetricsImplicitFilters(undefined)).toEqual({});
+  });
+});
+
+describe("metrics tab filter fields", () => {
+  it.each([
+    ["Geral", METRICS_GENERAL_ENABLED_FIELDS],
+    ["Unidade", METRICS_CONSULTATIONS_ENABLED_FIELDS],
+  ])("%s does not expose location or internship filters", (_name, fields) => {
+    expect(fields).not.toContain("location");
+    expect(fields).not.toContain("internship");
   });
 });

@@ -862,8 +862,6 @@ export const CONSULTATIONS_ENABLED_FIELDS: FilterFieldType[] = [
  */
 export const METRICS_GENERAL_ENABLED_FIELDS: FilterFieldType[] = [
   "year",
-  "location",
-  "internship",
   "sex",
   "ageRange",
   "dateRange",

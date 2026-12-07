@@ -18,13 +18,16 @@ import {
 } from "@/components/ui/chart";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { ICPC2CodeTable } from "./icpc2-code-table";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 import type { ConsultationMetrics } from "@/lib/api/consultations";
 
 interface ReferralMetricsProps {
   data: ConsultationMetrics["byReferral"];
+  /** Explains what the total counts. */
+  info?: string;
 }
 
-export function ReferralMetrics({ data }: ReferralMetricsProps) {
+export function ReferralMetrics({ data, info }: ReferralMetricsProps) {
   const [selectedReferral, setSelectedReferral] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
@@ -103,8 +106,9 @@ export function ReferralMetrics({ data }: ReferralMetricsProps) {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-sm text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
           Total de {totalValue.toLocaleString("pt-PT")} referenciações
+          {info && <InfoTooltip>{info}</InfoTooltip>}
         </p>
       </div>
       <div ref={containerRef} className="w-full">

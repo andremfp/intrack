@@ -1,12 +1,7 @@
 "use client";
 
-import { IconInfoCircle } from "@tabler/icons-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 
 /** A breakdown of one row; its percentage is taken over the card total. */
 export interface MetricCardSubItem {
@@ -29,6 +24,8 @@ interface MetricCardProps<T extends { count: number }> {
    * are not added to the card total.
    */
   getSubItems?: (key: string) => MetricCardSubItem[];
+  /** Explains where the numbers come from; shown next to the title. */
+  info?: string;
 }
 
 export function MetricCard<T extends { count: number }>({
@@ -38,6 +35,7 @@ export function MetricCard<T extends { count: number }>({
   getLabel,
   getHint,
   getSubItems,
+  info,
 }: MetricCardProps<T>) {
   const validData = data.filter((item) => item.count > 0);
   const total = validData.reduce((sum, item) => sum + item.count, 0);
@@ -46,8 +44,9 @@ export function MetricCard<T extends { count: number }>({
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base sm:text-lg font-semibold">
+          <CardTitle className="text-base sm:text-lg font-semibold flex items-center gap-1.5">
             {title}
+            {info && <InfoTooltip>{info}</InfoTooltip>}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -67,8 +66,9 @@ export function MetricCard<T extends { count: number }>({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base sm:text-lg font-semibold">
+        <CardTitle className="text-base sm:text-lg font-semibold flex items-center gap-1.5">
           {title}
+          {info && <InfoTooltip>{info}</InfoTooltip>}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -113,23 +113,9 @@ export function MetricCard<T extends { count: number }>({
                         <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
                           {sub.label}
                           {sub.tooltip && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <button
-                                  type="button"
-                                  aria-label="Mais informação"
-                                  className="text-muted-foreground hover:text-foreground cursor-help"
-                                >
-                                  <IconInfoCircle className="size-3.5" />
-                                </button>
-                              </TooltipTrigger>
-                              <TooltipContent
-                                side="top"
-                                className="max-w-[260px]"
-                              >
-                                {sub.tooltip}
-                              </TooltipContent>
-                            </Tooltip>
+                            <InfoTooltip className="[&_svg]:size-3.5">
+                              {sub.tooltip}
+                            </InfoTooltip>
                           )}
                         </span>
                         <span className="text-xs font-semibold">

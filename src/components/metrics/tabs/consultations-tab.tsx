@@ -13,6 +13,7 @@ import type { ConsultationsFilters, MetricsTabProps } from "../helpers";
 import { EmptyMetricsState } from "../empty-metrics-state";
 import { MetricsToolbar } from "../metrics-toolbar";
 import { BreakdownChart } from "../charts/breakdown-chart";
+import { METRICS_INFO } from "../info-texts";
 import { ICPC2CodeTable } from "../charts/icpc2-code-table";
 import { ReferralMetrics } from "../charts/referral-metrics";
 
@@ -101,6 +102,7 @@ export function ConsultationsTab({
             <div className="relative">
               <BreakdownChart
                 title="Tipo de Consulta"
+                info={METRICS_INFO.unitTypeTotal}
                 data={metrics.byType.map((item) => ({
                   label: item.label,
                   type: item.type,
@@ -111,6 +113,7 @@ export function ConsultationsTab({
             <div className="relative">
               <MetricCard
                 title="Atendimento"
+                info={METRICS_INFO.unitField}
                 data={metrics.byPresential}
                 getKey={(item) => item.presential}
                 getLabel={(key) =>
@@ -136,12 +139,14 @@ export function ConsultationsTab({
             </div>
             <MetricCard
               title="Autonomia"
+              info={METRICS_INFO.unitField}
               data={metrics.byAutonomy}
               getKey={(item) => item.autonomy}
               getLabel={(key) => getFieldLabel("autonomy", key)}
             />
             <MetricCard
               title="Lista Própria"
+              info={METRICS_INFO.unitField}
               data={metrics.byOwnList}
               getKey={(item) => item.ownList}
               getLabel={(key) => (key === "true" ? "Sim" : "Não")}
@@ -165,18 +170,21 @@ export function ConsultationsTab({
           <CollapsibleContent className="mt-2 grid gap-3 grid-cols-1 lg:grid-cols-2">
             <MetricCard
               title="Tipologia de Família"
+              info={METRICS_INFO.unitField}
               data={metrics.byFamilyType}
               getKey={(item) => item.familyType}
               getLabel={(key) => getFieldLabel("family_type", key)}
             />
             <MetricCard
               title="Escolaridade"
+              info={METRICS_INFO.unitField}
               data={metrics.bySchoolLevel}
               getKey={(item) => item.schoolLevel}
               getLabel={(key) => getFieldLabel("school_level", key)}
             />
             <MetricCard
               title="Situação Profissional"
+              info={METRICS_INFO.unitField}
               data={metrics.byProfessionalSituation}
               getKey={(item) => item.professionalSituation}
               getLabel={(key) => getFieldLabel("professional_situation", key)}
@@ -199,24 +207,28 @@ export function ConsultationsTab({
           <CollapsibleContent className="mt-2 grid gap-3 grid-cols-1 lg:grid-cols-2">
             <MetricCard
               title="Fumadores"
+              info={METRICS_INFO.unitField}
               data={metrics.bySmoker}
               getKey={(item) => item.smoker}
               getLabel={(key) => getFieldLabel("smoker", key)}
             />
             <MetricCard
               title="PNV Cumprido"
+              info={METRICS_INFO.unitField}
               data={metrics.byVaccinationPlan}
               getKey={(item) => item.vaccinationPlan}
               getLabel={(key) => (key === "sim" ? "Sim" : "Não")}
             />
             <MetricCard
               title="Alcoól"
+              info={METRICS_INFO.unitField}
               data={metrics.byAlcohol}
               getKey={(item) => item.alcohol}
               getLabel={(key) => (key === "true" ? "Sim" : "Não")}
             />
             <MetricCard
               title="Drogas"
+              info={METRICS_INFO.unitField}
               data={metrics.byDrugs}
               getKey={(item) => item.drugs}
               getLabel={(key) => (key === "true" ? "Sim" : "Não")}
@@ -239,12 +251,14 @@ export function ConsultationsTab({
           <CollapsibleContent className="mt-2 grid gap-3 grid-cols-1 lg:grid-cols-2">
             <MetricCard
               title="Contracetivos"
+              info={METRICS_INFO.unitField}
               data={metrics.byContraceptive}
               getKey={(item) => item.contraceptive}
               getLabel={(key) => getFieldLabel("contraceptive", key)}
             />
             <MetricCard
               title="Novos Contracetivos"
+              info={METRICS_INFO.unitField}
               data={metrics.byNewContraceptive}
               getKey={(item) => item.newContraceptive}
               getLabel={(key) => getFieldLabel("new_contraceptive", key)}
@@ -265,7 +279,10 @@ export function ConsultationsTab({
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent className="mt-2">
-            <ReferralMetrics data={metrics.byReferral} />
+            <ReferralMetrics
+              data={metrics.byReferral}
+              info={METRICS_INFO.referrals}
+            />
           </CollapsibleContent>
         </Collapsible>
       </div>
@@ -284,6 +301,7 @@ export function ConsultationsTab({
           <CollapsibleContent className="mt-2">
             <ICPC2CodeTable
               title="Códigos ICPC-2 de diagnóstico"
+              info={METRICS_INFO.icpc2}
               data={metrics.byDiagnosis.filter((item) => item.count > 0)}
             />
           </CollapsibleContent>
@@ -304,6 +322,7 @@ export function ConsultationsTab({
           <CollapsibleContent className="mt-2">
             <ICPC2CodeTable
               title="Códigos ICPC-2 de problemas"
+              info={METRICS_INFO.icpc2}
               data={metrics.byProblems.filter((item) => item.count > 0)}
             />
           </CollapsibleContent>
@@ -324,6 +343,7 @@ export function ConsultationsTab({
           <CollapsibleContent className="mt-2">
             <ICPC2CodeTable
               title="Códigos ICPC-2 de novos diagnósticos"
+              info={METRICS_INFO.icpc2}
               data={metrics.byNewDiagnosis.filter((item) => item.count > 0)}
             />
           </CollapsibleContent>

@@ -110,7 +110,9 @@ describe("MetricCard — hint and sub-items", () => {
     );
     // The label stays plain text; the explanation sits behind an info icon
     await userEvent.hover(
-      screen.getByRole("button", { name: "Mais informação" })
+      screen.getByRole("button", {
+        name: "Inclui todas as tipologias, exceto actos médicos",
+      })
     );
     expect(
       await screen.findByRole("tooltip")

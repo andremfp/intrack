@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { METRICS_INFO } from "../info-texts";
 import {
   type ChartConfig,
   ChartContainer,
@@ -257,8 +259,9 @@ export function TimeSeriesChart({
     >
       <CardHeader className="flex items-center gap-1 space-y-0 py-4 sm:flex-row flex-shrink-0">
         <div className="grid flex-1 gap-1">
-          <CardTitle className="text-base sm:text-lg font-semibold">
+          <CardTitle className="text-base sm:text-lg font-semibold flex items-center gap-1.5">
             Consultas por Período
+            <InfoTooltip>{METRICS_INFO.generalTimeSeries}</InfoTooltip>
           </CardTitle>
         </div>
       </CardHeader>
