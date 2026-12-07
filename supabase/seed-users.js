@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { config } from "dotenv";
+import { generateSeedConsultations } from "./seed-consultations.ts";
 
 config({ path: ".env.local" });
 
@@ -47,6 +48,26 @@ async function seedUsers() {
     if (profileError) throw profileError;
 
     console.log("✅ Test user created successfully");
+
+    //////////////////////////////////
+    // Sample consultations (years 1-4)
+    //////////////////////////////////
+
+    const consultations = generateSeedConsultations({
+      userId: authData.user.id,
+      specialtyId: specialtyData.id,
+    });
+
+    // Insert in chunks to keep each request small.
+    const CHUNK_SIZE = 100;
+    for (let i = 0; i < consultations.length; i += CHUNK_SIZE) {
+      const { error: consultationsError } = await supabase
+        .from("consultations")
+        .insert(consultations.slice(i, i + CHUNK_SIZE));
+      if (consultationsError) throw consultationsError;
+    }
+
+    console.log(`✅ ${consultations.length} sample consultations created`);
   } catch (error) {
     console.error("❌ Error creating test user:", error);
     process.exit(1);

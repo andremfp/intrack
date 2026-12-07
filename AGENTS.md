@@ -22,6 +22,7 @@ InTrack is a Portuguese medical residency consultation tracking app for Family M
 - `src/reports/` — Report generation, with `reports/mgf/` for MGF-specific reports
 - `supabase/migrations/` — PostgreSQL migration files
 - `supabase/functions/` — Supabase Edge Functions (Deno-based)
+- `supabase/seed-users.js` — local seed (`npm run sb:local:db:seed:users`): creates the MGF test user (`test@example.com`) plus sample consultations for specialty years 1–4, generated deterministically by `supabase/seed-consultations.ts` (erasable TS loaded via Node type stripping; option values are checked against `src/constants.ts` in `tests/supabase/`)
 - `tests/` — Vitest unit tests
   - `tests/lib/api/` — API layer tests (consultations, filters, metrics, reports, specialties, users)
   - `tests/lib/query/` — React Query key and serialization tests
@@ -56,16 +57,21 @@ InTrack is a Portuguese medical residency consultation tracking app for Family M
 - `npm run test:e2e` — run Playwright e2e tests
 - `npm run test` — run all tests
 - `npm run test:quiet` — same as `test`, printing failures only (agents)
+- `npm run test:rate-limit:lock` — refresh `deno.lock` after a dependency bump (the Deno tests run frozen)
 
 ## Git Workflow
 
 **Branch flow:** `feature → staging → main` (production). Feature and Dependabot PRs into `staging` are squash-merged; `staging → main` is promoted with a **merge commit** (never squash), so `staging` stays an ancestor of `main` and needs no back-merge, and release notes list each PR. Bump `package.json` version on `staging` (`npm version patch|minor|major --no-git-tag-version`) after the last merge and before PRing `staging → main`; CI fails unless it is newer than `main`'s. CI runs build, lint, and tests on all PRs. Required checks: `test` (both branches) and `deploy-staging` (`main`); keep those job ids.
 
-**Dependabot:** PRs target `staging`. `.github/workflows/dependabot-ready.yml` adds a `ready-to-merge` label and pings once when all checks are green (it only takes effect from `main`, the default branch); it never checks out PR code.
+**Default branch:** `staging` is the GitHub default branch on purpose. The repository deletes head branches on merge, but GitHub never deletes the default branch, so merging the `staging → main` promotion PR cannot remove `staging` (it did while `main` was the default). Keep the Vercel production branch set to `main`.
+
+**Dependabot:** PRs target `staging`. `.github/workflows/dependabot-ready.yml` adds a `ready-to-merge` label and pings once when all checks are green (it runs from the default branch, `staging`); it never checks out PR code.
 
 **Node.js:** pinned to a single major (`26.x`) in `package.json` `engines` and `.nvmrc` (used by CI). Vercel prefers `engines` over the dashboard setting, so an open range like `>=22` resolves to the newest runtime. The `@types/node` major must match too, and Dependabot ignores `@types/node` major bumps. Bump all of them together (`tests/config/node-version.test.ts` enforces it).
 
 **Install scripts:** npm 11.20+ (bundled with Node 26) skips dependency install scripts unless listed in `package.json` `allowScripts`. `esbuild` and `fsevents` are denied (not needed). A new dependency with an install script fails `tests/config/install-scripts.test.ts` until you decide with `npm install-scripts approve|deny <pkg>`.
+
+**Deno lockfile:** `deno.lock` pins what the Deno edge-function tests resolve, and Dependabot does not update it. The Deno tests (`test:rate-limit`, `test`, `test:quiet`) run with `--frozen`, so a stale lock fails the test run and CI (`tests/config/deno-lock.test.ts` keeps the flag in place) instead of being rewritten silently. After any dependency bump (including on Dependabot PR branches, i.e. `/deps`) run `npm run test:rate-limit:lock` and commit the updated `deno.lock`.
 
 **Supabase CLI:** pinned to the same version in `ci.yml`, `staging.yml` and `production.yml` (never `latest`); `supabase/config.toml` must stay valid for that version. Bump all three together with the `supabase` devDependency. `tests/config/ci-workflow.test.ts` enforces that the pins equal the locked version. The CLI emits unformatted types, so `sb:local:generate:schema` pipes `src/schema.ts` through `oxfmt` (config in `.oxfmtrc.json`); CI's Verify Types step diffs the result against the committed file, so regenerate it (with the local stack running) whenever the CLI or the schema changes.
 
