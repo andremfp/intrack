@@ -5,14 +5,14 @@ import type { Specialty } from "@/lib/api/specialties";
 import { useMetricsData } from "@/hooks/metrics/use-metrics-data";
 import { useFilters } from "@/hooks/filters/use-filters";
 import { defaultConsultationsFilters } from "@/hooks/filters/helpers";
-import { getSexLabel } from "./helpers";
+import { getMetricsImplicitFilters, getSexLabel } from "./helpers";
 import { GeneralTab } from "./tabs/general-tab";
 import { ConsultationsTab } from "./tabs/consultations-tab";
 import { MetricsErrorDisplay } from "./metrics-error-display";
 import { buildConsultationsExportMetadataRows } from "@/components/consultations/helpers";
 import { buildMetricsExportSheets, downloadXlsx } from "@/exports/helpers";
 import { toasts } from "@/utils/toasts";
-import { TAB_CONSTANTS, getSpecialtyMainLocation } from "@/constants";
+import { TAB_CONSTANTS } from "@/constants";
 import type { MetricsSubTab } from "@/utils/tab-parsing";
 
 interface MetricsDashboardProps {
@@ -37,25 +37,22 @@ export function MetricsDashboard({
 
   const [isExportingExcel, setIsExportingExcel] = useState(false);
 
-  // For the consultations tab, automatically filter by the main location
-  // without showing it as an active filter. Hoisting specialty.code keeps the
-  // value the memo reads identical to its declared dependency so the React
-  // Compiler can preserve the memoization
+  // All metrics tabs only cover the main location (Unidade de Saúde for MGF);
+  // it is applied without showing it as an active filter. Hoisting
+  // specialty.code keeps the memo dependency identical to what it reads
   // (react-hooks/preserve-manual-memoization).
   const specialtyCode = specialty?.code;
-  const implicitFilters = useMemo(() => {
-    if (
-      activeSubTab === TAB_CONSTANTS.METRICS_SUB_TABS.CONSULTATIONS &&
-      specialtyCode
-    ) {
-      const { value: mainLocationValue } =
-        getSpecialtyMainLocation(specialtyCode);
-      if (mainLocationValue) {
-        return { location: mainLocationValue };
-      }
-    }
-    return {};
-  }, [activeSubTab, specialtyCode]);
+  const implicitFilters = useMemo(
+    () => getMetricsImplicitFilters(specialtyCode),
+    [specialtyCode]
+  );
+
+  // The internship filter was removed from the metrics tabs (it never applies
+  // to the main location). Drop any value persisted in localStorage so it
+  // cannot keep filtering invisibly.
+  useEffect(() => {
+    if (filters.internship) setFilter("internship", undefined);
+  }, [filters.internship, setFilter]);
 
   // Use custom hook for metrics data fetching
   // For general tab, exclude consultations with type 'AM'

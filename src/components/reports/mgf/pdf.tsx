@@ -421,14 +421,17 @@ function buildReportPageBodies(props: {
               .map(([k, v]) => ({ label: k, value: v }))}
           />
         </View>
-        <View style={[styles.panel, { flexGrow: 1 }]}>
-          <Text style={styles.subheading}>Autonomia</Text>
-          <KeyValueTable
-            rows={Object.entries(summary.autonomyCounts)
-              .sort(([a], [b]) => a.localeCompare(b))
-              .map(([k, v]) => ({ label: k, value: v }))}
-          />
-        </View>
+        {/* Hidden when a single level is reported (year 4 counts only "total"). */}
+        {Object.keys(summary.autonomyCounts).length > 1 && (
+          <View style={[styles.panel, { flexGrow: 1 }]}>
+            <Text style={styles.subheading}>Autonomia</Text>
+            <KeyValueTable
+              rows={Object.entries(summary.autonomyCounts)
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([k, v]) => ({ label: k, value: v }))}
+            />
+          </View>
+        )}
       </View>
 
       {weekGroups.length > 0 && (

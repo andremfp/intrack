@@ -715,7 +715,7 @@ function formatSexForMetrics(sex: string): string {
 
 function formatPresentialCategory(value: string): string {
   if (value === "true") return "Presencial";
-  if (value === "false") return "Remoto";
+  if (value === "false") return "Não presencial (inclui actos médicos)";
   return value;
 }
 
@@ -798,10 +798,16 @@ export function buildMetricsExportSheets(params: {
       pushWithMetadata({
         sheetName: "Presencial",
         headers: ["Categoria", "Consultas"],
-        rows: metrics.byPresential.map((item) => [
-          formatPresentialCategory(String(item.presential)),
-          item.count,
-        ]),
+        rows: [
+          ...metrics.byPresential.map((item): ExportCell[] => [
+            formatPresentialCategory(String(item.presential)),
+            item.count,
+          ]),
+          [
+            "Consultas Telefónicas (não presenciais, exceto actos médicos)",
+            metrics.phoneConsultations,
+          ],
+        ],
       });
     }
 

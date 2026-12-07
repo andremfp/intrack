@@ -5,6 +5,9 @@ import { MGF_FIELDS, ageToYears } from "@/constants";
 // Structurally identical to ConsultationMGF exported from consultations.ts.
 type ConsultationMGFRow = Tables<"consultations_mgf">;
 
+/** Consultation type "Acto Médico": non-presential AM are not phone calls. */
+const MEDICAL_ACT_TYPE = "AM";
+
 export interface ConsultationMetrics {
   totalConsultations: number;
   averageAge: number;
@@ -12,6 +15,8 @@ export interface ConsultationMetrics {
   byAgeRange: Array<{ range: string; count: number }>;
   byType: Array<{ type: string; label: string; count: number }>;
   byPresential: Array<{ presential: string; count: number }>;
+  /** Non-presential consultations excluding medical acts (AM). */
+  phoneConsultations: number;
   byLocation: Array<{ location: string; count: number }>;
   byAutonomy: Array<{ autonomy: string; count: number }>;
   byOwnList: Array<{ ownList: string; count: number }>;
@@ -46,6 +51,7 @@ export function getEmptyMetrics(): ConsultationMetrics {
     byAgeRange: [],
     byType: [],
     byPresential: [],
+    phoneConsultations: 0,
     byLocation: [],
     byAutonomy: [],
     byOwnList: [],
@@ -107,6 +113,7 @@ export function calculateMetrics(
   const sexCounts = new Map<string, number>();
   const typeCounts = new Map<string, number>();
   const presentialCounts = new Map<string, number>();
+  let phoneConsultations = 0;
   const locationCounts = new Map<string, number>();
   const autonomyCounts = new Map<string, number>();
   const ownListCounts = new Map<string, number>();
@@ -163,6 +170,8 @@ export function calculateMetrics(
     if (c.presential !== null && c.presential !== undefined) {
       const key = c.presential ? "true" : "false";
       presentialCounts.set(key, (presentialCounts.get(key) || 0) + 1);
+      // Phone consultations: non-presential, excluding medical acts
+      if (!c.presential && c.type !== MEDICAL_ACT_TYPE) phoneConsultations += 1;
     }
 
     // Location counting
@@ -452,11 +461,12 @@ export function calculateMetrics(
     bySex,
     byType,
     byPresential,
+    phoneConsultations,
     byLocation,
     byAutonomy,
     byOwnList,
     bySmoker,
-    byVaccinationPlan,
+byVaccinationPlan,
     byAlcohol,
     byDrugs,
     byFamilyType,

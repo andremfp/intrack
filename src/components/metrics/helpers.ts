@@ -1,4 +1,4 @@
-import { MGF_FIELDS } from "@/constants";
+import { MGF_FIELDS, getSpecialtyMainLocation } from "@/constants";
 import type { Specialty } from "@/lib/api/specialties";
 import type { ConsultationMetrics } from "@/lib/api/consultations";
 
@@ -102,4 +102,17 @@ export interface GeneralTabProps extends MetricsTabProps {
   getSexLabel: (sex: string) => string;
   implicitFilters?: Partial<ConsultationsFilters>;
   excludeType?: string;
+}
+
+/**
+ * Filters every metrics tab applies without showing them as active filters:
+ * metrics only cover the specialty's main location (Unidade de Saúde for MGF).
+ * Being explicit avoids relying on `type` being NULL outside that location.
+ */
+export function getMetricsImplicitFilters(
+  specialtyCode: string | undefined
+): { location?: string } {
+  if (!specialtyCode) return {};
+  const { value } = getSpecialtyMainLocation(specialtyCode);
+  return value ? { location: value } : {};
 }

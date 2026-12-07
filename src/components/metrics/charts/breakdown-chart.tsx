@@ -14,13 +14,16 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 
 interface BreakdownChartProps {
   title: string;
   data: Array<{ label: string; type: string; value: number }>;
+  /** Explains what the "registos" total counts. */
+  info?: string;
 }
 
-export function BreakdownChart({ title, data }: BreakdownChartProps) {
+export function BreakdownChart({ title, data, info }: BreakdownChartProps) {
   const chartConfig = {
     value: {
       label: "Total",
@@ -44,8 +47,9 @@ export function BreakdownChart({ title, data }: BreakdownChartProps) {
       <CardHeader>
         <CardTitle className="text-base sm:text-lg">{title}</CardTitle>
         {validData.length > 0 ? (
-          <CardDescription>
+          <CardDescription className="flex items-center gap-1.5">
             Total de {totalValue.toLocaleString("pt-PT")} registos
+            {info && <InfoTooltip>{info}</InfoTooltip>}
           </CardDescription>
         ) : (
           <CardDescription>Sem dados disponíveis</CardDescription>

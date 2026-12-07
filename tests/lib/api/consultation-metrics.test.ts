@@ -59,6 +59,7 @@ describe("getEmptyMetrics", () => {
     expect(m.byAgeRange).toEqual([]);
     expect(m.byType).toEqual([]);
     expect(m.byPresential).toEqual([]);
+    expect(m.phoneConsultations).toBe(0);
     expect(m.byLocation).toEqual([]);
     expect(m.byAutonomy).toEqual([]);
     expect(m.byOwnList).toEqual([]);
@@ -248,6 +249,49 @@ describe("calculateMetrics — byPresential", () => {
   it("skips null presential", () => {
     const m = calculateMetrics([makeMGFConsultation({ presential: null })]);
     expect(m.byPresential).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// calculateMetrics — phoneConsultations (non-presential, excluding AM)
+// ---------------------------------------------------------------------------
+describe("calculateMetrics — phoneConsultations", () => {
+  it("counts non-presential consultations that are not AM", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ presential: false, type: "SA" }),
+      makeMGFConsultation({ presential: false, type: "DA" }),
+    ]);
+    expect(m.phoneConsultations).toBe(2);
+  });
+
+  it("excludes non-presential AM from phone consultations but not from byPresential", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ presential: false, type: "AM" }),
+      makeMGFConsultation({ presential: false, type: "SA" }),
+    ]);
+    expect(m.phoneConsultations).toBe(1);
+    expect(m.byPresential).toContainEqual({ presential: "false", count: 2 });
+  });
+
+  it("excludes presential consultations", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ presential: true, type: "SA" }),
+    ]);
+    expect(m.phoneConsultations).toBe(0);
+  });
+
+  it("excludes consultations with null presential", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ presential: null, type: "SA" }),
+    ]);
+    expect(m.phoneConsultations).toBe(0);
+  });
+
+  it("counts non-presential consultations without a type", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ presential: false, type: null }),
+    ]);
+    expect(m.phoneConsultations).toBe(1);
   });
 });
 

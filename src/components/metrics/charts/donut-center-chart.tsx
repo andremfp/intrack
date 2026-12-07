@@ -14,6 +14,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 
 interface DonutCenterChartProps<T extends { count: number }> {
   title: string;
@@ -22,6 +23,8 @@ interface DonutCenterChartProps<T extends { count: number }> {
   getLabel: (key: string) => string;
   centerValue: string | number;
   centerLabel?: string;
+  /** Explains where the numbers come from; shown next to the title. */
+  info?: string;
 }
 
 export function DonutCenterChart<T extends { count: number }>({
@@ -31,6 +34,7 @@ export function DonutCenterChart<T extends { count: number }>({
   getLabel,
   centerValue,
   centerLabel = "Total",
+  info,
 }: DonutCenterChartProps<T>) {
   // Measure available width to adapt chart size and legend density
   const containerRef = useRef<HTMLDivElement>(null);
@@ -203,7 +207,10 @@ export function DonutCenterChart<T extends { count: number }>({
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base sm:text-lg">{title}</CardTitle>
+          <CardTitle className="text-base sm:text-lg flex items-center gap-1.5">
+            {title}
+            {info && <InfoTooltip>{info}</InfoTooltip>}
+          </CardTitle>
         </CardHeader>
         <CardContent className="pb-3 px-3">
           <div className="flex flex-col items-center gap-2 min-w-0">
@@ -323,7 +330,10 @@ export function DonutCenterChart<T extends { count: number }>({
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base sm:text-lg">{title}</CardTitle>
+          <CardTitle className="text-base sm:text-lg flex items-center gap-1.5">
+            {title}
+            {info && <InfoTooltip>{info}</InfoTooltip>}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -370,7 +380,10 @@ export function DonutCenterChart<T extends { count: number }>({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base sm:text-lg -mb-6">{title}</CardTitle>
+        <CardTitle className="text-base sm:text-lg -mb-6 flex items-center gap-1.5">
+          {title}
+          {info && <InfoTooltip>{info}</InfoTooltip>}
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <div
