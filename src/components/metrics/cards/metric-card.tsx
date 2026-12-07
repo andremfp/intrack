@@ -1,5 +1,6 @@
 "use client";
 
+import { IconInfoCircle } from "@tabler/icons-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Tooltip,
@@ -109,22 +110,28 @@ export function MetricCard<T extends { count: number }>({
                       className="ml-4 space-y-1 border-l pl-3"
                     >
                       <div className="flex justify-between items-center">
-                        {sub.tooltip ? (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className="text-xs font-medium text-muted-foreground cursor-help underline decoration-dotted underline-offset-2">
-                                {sub.label}
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-[260px]">
-                              {sub.tooltip}
-                            </TooltipContent>
-                          </Tooltip>
-                        ) : (
-                          <span className="text-xs font-medium text-muted-foreground">
-                            {sub.label}
-                          </span>
-                        )}
+                        <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                          {sub.label}
+                          {sub.tooltip && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label="Mais informação"
+                                  className="text-muted-foreground hover:text-foreground cursor-help"
+                                >
+                                  <IconInfoCircle className="size-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent
+                                side="top"
+                                className="max-w-[260px]"
+                              >
+                                {sub.tooltip}
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+                        </span>
                         <span className="text-xs font-semibold">
                           {sub.count}
                         </span>

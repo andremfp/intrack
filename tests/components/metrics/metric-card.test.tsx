@@ -87,7 +87,7 @@ describe("MetricCard — hint and sub-items", () => {
     expect(screen.queryByText("Inclui actos médicos")).not.toBeInTheDocument();
   });
 
-  it("shows a sub-item tooltip on hover", async () => {
+  it("shows the sub-item tooltip when hovering its info icon", async () => {
     render(
       <MetricCard
         title="Atendimento"
@@ -108,7 +108,10 @@ describe("MetricCard — hint and sub-items", () => {
         }
       />
     );
-    await userEvent.hover(screen.getByText("Consultas Telefónicas"));
+    // The label stays plain text; the explanation sits behind an info icon
+    await userEvent.hover(
+      screen.getByRole("button", { name: "Mais informação" })
+    );
     expect(
       await screen.findByRole("tooltip")
     ).toHaveTextContent("Inclui todas as tipologias, exceto actos médicos");
