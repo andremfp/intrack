@@ -9,6 +9,7 @@ import {
   MGF_CONSULTATION_TYPES_FOR_REPORTS,
 } from "@/reports/mgf/mgf-reports";
 import { BreakdownList, ReportSection } from "./shared";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { PRESENTIAL_STATES } from "@/reports/report-utils";
 
 interface UnitReportSectionProps {
@@ -31,23 +32,33 @@ export function UnitReportSection({
   secondHalfWeeks,
   unitSampleBreakdown,
 }: UnitReportSectionProps) {
+  const hasSampleWeeks = [sampleWeeks, firstHalfWeeks, secondHalfWeeks].some(
+    (weeks) => Array.isArray(weeks) && weeks.length > 0
+  );
+
   const summaryHighlights = useMemo(() => {
     if (!summary) return [];
+    const scope = hasSampleWeeks
+      ? "incluídas nas semanas da amostra selecionada acima"
+      : "com autonomia total, durante todo o ano";
     return [
       {
         label: "Consultas contabilizadas",
         value: summary.totalConsultations,
+        info: `Consultas na Unidade de Saúde ${scope}, apenas das tipologias do relatório (${MGF_CONSULTATION_TYPES_FOR_REPORTS.join(", ")}). DM, HTA e AM não são contabilizadas, tal como as consultas fora da amostra.`,
       },
       {
         label: "Consultas presenciais",
         value: summary.presentialCounts.presential,
+        info: "Parte das consultas contabilizadas registadas como presenciais.",
       },
       {
         label: "Consultas não presenciais",
         value: summary.presentialCounts.remote,
+        info: "Parte das consultas contabilizadas que não estão registadas como presenciais.",
       },
     ];
-  }, [summary]);
+  }, [summary, hasSampleWeeks]);
 
   const rawWeekGroups = useMemo(
     () => [
@@ -66,6 +77,10 @@ export function UnitReportSection({
       ),
     [rawWeekGroups]
   );
+
+  // Year 4 only counts "total" autonomy, so a per-level breakdown adds nothing.
+  const showAutonomyBreakdown =
+    !!summary && Object.keys(summary.autonomyCounts).length > 1;
 
   const unitSampleAutonomyKeys = unitSampleBreakdown
     ? [
@@ -114,7 +129,7 @@ export function UnitReportSection({
           </div>
         ) : (
           <p className="text-xs italic text-muted-foreground">
-            Nenhuma semana de amostra definida.
+            Todas as consultas do ano contam para este relatório.
           </p>
         )}
 
@@ -126,8 +141,9 @@ export function UnitReportSection({
                   key={highlight.label}
                   className="flex flex-col gap-1 rounded-lg bg-muted/70 p-3"
                 >
-                  <span className="text-xs uppercase text-muted-foreground">
+                  <span className="flex items-center gap-1.5 text-xs uppercase text-muted-foreground">
                     {highlight.label}
+                    <InfoTooltip>{highlight.info}</InfoTooltip>
                   </span>
                   <span className="text-2xl font-semibold">
                     {highlight.value}
@@ -153,23 +169,25 @@ export function UnitReportSection({
                   )}
                 />
               </div>
-              <div>
-                <p className="text-xs uppercase text-muted-foreground">
-                  Autonomia
-                </p>
-                <BreakdownList
-                  size="sm"
-                  className="mt-2"
-                  items={Object.entries(summary.autonomyCounts).map(
-                    ([autonomy, count]) => ({
-                      label: autonomy,
-                      value: count,
-                      key: autonomy,
-                      kind: "autonomy" as const,
-                    })
-                  )}
-                />
-              </div>
+              {showAutonomyBreakdown && (
+                <div>
+                  <p className="text-xs uppercase text-muted-foreground">
+                    Autonomia
+                  </p>
+                  <BreakdownList
+                    size="sm"
+                    className="mt-2"
+                    items={Object.entries(summary.autonomyCounts).map(
+                      ([autonomy, count]) => ({
+                        label: autonomy,
+                        value: count,
+                        key: autonomy,
+                        kind: "autonomy" as const,
+                      })
+                    )}
+                  />
+                </div>
+              )}
             </div>
           </div>
         )}

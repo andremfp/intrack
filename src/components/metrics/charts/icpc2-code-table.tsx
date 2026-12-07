@@ -1,17 +1,23 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 
 interface ICPC2CodeTableProps {
   title: string;
+  /** Explains what the counts represent. */
+  info?: string;
   data: Array<{ code: string; count: number }>;
 }
 
-export function ICPC2CodeTable({ title, data }: ICPC2CodeTableProps) {
+export function ICPC2CodeTable({ title, data, info }: ICPC2CodeTableProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base sm:text-lg">{title}</CardTitle>
+        <CardTitle className="text-base sm:text-lg flex items-center gap-1.5">
+          {title}
+          {info && <InfoTooltip>{info}</InfoTooltip>}
+        </CardTitle>
       </CardHeader>
       <CardContent className="px-3 sm:px-6">
         {data.length > 0 ? (

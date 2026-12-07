@@ -168,6 +168,13 @@ const YEAR23_INTERNSHIPS_CONFIG: InternshipSampleConfig[] = [
   { label: "Psiquiatria", internships: ["psiquiatria"], location: "complementar" },
 ];
 
+// Year 4 only counts consultations with total autonomy, so its summary reports
+// that single level instead of an empty per-level breakdown.
+const YEAR4_REPORT_UTILS_CONFIG: ReportUtilsConfig = {
+  consultationTypes: MGF_CONSULTATION_TYPES_FOR_REPORTS,
+  autonomyLevels: ["total"],
+};
+
 function buildYear1Report(records: ConsultationMGF[]): MGFReportData {
   const unidadeRecords = records.filter(
     (record) => record.location === "unidade" && record.type && MGF_CONSULTATION_TYPES_FOR_REPORTS.includes(record.type)
@@ -249,7 +256,7 @@ function buildYear4Report(records: ConsultationMGF[]): MGFReportData {
   const filtered = records.filter(
     (record) => record.location === "unidade" && record.autonomy === "total" && record.type && MGF_CONSULTATION_TYPES_FOR_REPORTS.includes(record.type)
   );
-  const summary = buildSummary(filtered, REPORT_UTILS_CONFIG);
+  const summary = buildSummary(filtered, YEAR4_REPORT_UTILS_CONFIG);
   return {
     summary,
   };

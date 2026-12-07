@@ -201,6 +201,14 @@ describe("Year 4 report builder", () => {
     expect(build(records).summary.totalConsultations).toBe(0);
   });
 
+  it("reports autonomy only for 'total' (no empty breakdown for other levels)", () => {
+    const report = build([
+      makeRecord({ location: "unidade", autonomy: "total", type: "SA" }),
+      makeRecord({ location: "unidade", autonomy: "total", type: "PF" }),
+    ]);
+    expect(report.summary.autonomyCounts).toEqual({ total: 2 });
+  });
+
   it("returns only summary — no weeks, urgency, or internships", () => {
     const report = build([]);
     expect(report).toHaveProperty("summary");
