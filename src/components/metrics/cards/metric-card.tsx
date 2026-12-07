@@ -1,12 +1,15 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 
 interface MetricCardProps<T extends { count: number }> {
   title: string;
   data: T[];
   getKey: (item: T) => string;
   getLabel: (key: string) => string;
+  /** Explains where the numbers come from; shown next to the title. */
+  info?: string;
 }
 
 export function MetricCard<T extends { count: number }>({
@@ -14,6 +17,7 @@ export function MetricCard<T extends { count: number }>({
   data,
   getKey,
   getLabel,
+  info,
 }: MetricCardProps<T>) {
   const validData = data.filter((item) => item.count > 0);
   const total = validData.reduce((sum, item) => sum + item.count, 0);
@@ -22,8 +26,9 @@ export function MetricCard<T extends { count: number }>({
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base sm:text-lg font-semibold">
+          <CardTitle className="text-base sm:text-lg font-semibold flex items-center gap-1.5">
             {title}
+            {info && <InfoTooltip>{info}</InfoTooltip>}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -40,8 +45,9 @@ export function MetricCard<T extends { count: number }>({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base sm:text-lg font-semibold">
+        <CardTitle className="text-base sm:text-lg font-semibold flex items-center gap-1.5">
           {title}
+          {info && <InfoTooltip>{info}</InfoTooltip>}
         </CardTitle>
       </CardHeader>
       <CardContent>
