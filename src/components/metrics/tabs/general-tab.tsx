@@ -9,6 +9,7 @@ import type { GeneralTabProps } from "../helpers";
 import { mapEnabledFieldsToDataFields } from "../helpers";
 import { EmptyMetricsState } from "../empty-metrics-state";
 import { MetricsToolbar } from "../metrics-toolbar";
+import { METRICS_INFO } from "../info-texts";
 
 export function GeneralTab({
   userId,
@@ -93,6 +94,7 @@ export function GeneralTab({
         <div className="relative" ref={totalChartRef}>
           <DonutCenterChart
             title="Total Consultas"
+            info={METRICS_INFO.generalTotal}
             data={metrics.bySex.map((s) => ({ sex: s.sex, count: s.count }))}
             getKey={(i) => i.sex}
             getLabel={(sex) => getSexLabel(String(sex))}
@@ -103,6 +105,7 @@ export function GeneralTab({
         <div className="relative" ref={ageChartRef}>
           <DonutCenterChart
             title="Idades"
+            info={METRICS_INFO.generalAge}
             data={metrics.byAgeRange.map((r) => ({
               range: r.range,
               count: r.count,

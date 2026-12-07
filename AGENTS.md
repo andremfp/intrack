@@ -22,6 +22,7 @@ InTrack is a Portuguese medical residency consultation tracking app for Family M
 - `src/reports/` — Report generation, with `reports/mgf/` for MGF-specific reports
 - `supabase/migrations/` — PostgreSQL migration files
 - `supabase/functions/` — Supabase Edge Functions (Deno-based)
+- `supabase/seed-users.js` — local seed (`npm run sb:local:db:seed:users`): creates the MGF test user (`test@example.com`) plus sample consultations for specialty years 1–4, generated deterministically by `supabase/seed-consultations.ts` (erasable TS loaded via Node type stripping; option values are checked against `src/constants.ts` in `tests/supabase/`)
 - `tests/` — Vitest unit tests
   - `tests/lib/api/` — API layer tests (consultations, filters, metrics, reports, specialties, users)
   - `tests/lib/query/` — React Query key and serialization tests
