@@ -56,6 +56,7 @@ InTrack is a Portuguese medical residency consultation tracking app for Family M
 - `npm run test:e2e` — run Playwright e2e tests
 - `npm run test` — run all tests
 - `npm run test:quiet` — same as `test`, printing failures only (agents)
+- `npm run test:rate-limit:lock` — refresh `deno.lock` after a dependency bump (the Deno tests run frozen)
 
 ## Git Workflow
 
@@ -67,7 +68,7 @@ InTrack is a Portuguese medical residency consultation tracking app for Family M
 
 **Install scripts:** npm 11.20+ (bundled with Node 26) skips dependency install scripts unless listed in `package.json` `allowScripts`. `esbuild` and `fsevents` are denied (not needed). A new dependency with an install script fails `tests/config/install-scripts.test.ts` until you decide with `npm install-scripts approve|deny <pkg>`.
 
-**Deno lockfile:** `deno.lock` pins what the Deno edge-function tests resolve. `deno test --lock=deno.lock` (run by `npm run test:rate-limit`, `npm test` and `test:quiet`) rewrites it whenever `package.json` dependencies change, and Dependabot does not update it. After any dependency bump (including on Dependabot PR branches, i.e. `/deps`), run `npm run test:rate-limit` and commit the resulting `deno.lock`; a modified `deno.lock` after a test run means it was stale.
+**Deno lockfile:** `deno.lock` pins what the Deno edge-function tests resolve, and Dependabot does not update it. The Deno tests (`test:rate-limit`, `test`, `test:quiet`) run with `--frozen`, so a stale lock fails the test run and CI (`tests/config/deno-lock.test.ts` keeps the flag in place) instead of being rewritten silently. After any dependency bump (including on Dependabot PR branches, i.e. `/deps`) run `npm run test:rate-limit:lock` and commit the updated `deno.lock`.
 
 **Supabase CLI:** pinned to the same version in `ci.yml`, `staging.yml` and `production.yml` (never `latest`); `supabase/config.toml` must stay valid for that version. Bump all three together with the `supabase` devDependency. `tests/config/ci-workflow.test.ts` enforces that the pins equal the locked version. The CLI emits unformatted types, so `sb:local:generate:schema` pipes `src/schema.ts` through `oxfmt` (config in `.oxfmtrc.json`); CI's Verify Types step diffs the result against the committed file, so regenerate it (with the local stack running) whenever the CLI or the schema changes.
 
