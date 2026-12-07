@@ -61,7 +61,9 @@ InTrack is a Portuguese medical residency consultation tracking app for Family M
 
 **Branch flow:** `feature → staging → main` (production). Feature and Dependabot PRs into `staging` are squash-merged; `staging → main` is promoted with a **merge commit** (never squash), so `staging` stays an ancestor of `main` and needs no back-merge, and release notes list each PR. Bump `package.json` version on `staging` (`npm version patch|minor|major --no-git-tag-version`) after the last merge and before PRing `staging → main`; CI fails unless it is newer than `main`'s. CI runs build, lint, and tests on all PRs. Required checks: `test` (both branches) and `deploy-staging` (`main`); keep those job ids.
 
-**Dependabot:** PRs target `staging`. `.github/workflows/dependabot-ready.yml` adds a `ready-to-merge` label and pings once when all checks are green (it only takes effect from `main`, the default branch); it never checks out PR code.
+**Default branch:** `staging` is the GitHub default branch on purpose. The repository deletes head branches on merge, but GitHub never deletes the default branch, so merging the `staging → main` promotion PR cannot remove `staging` (it did while `main` was the default). Keep the Vercel production branch set to `main`.
+
+**Dependabot:** PRs target `staging`. `.github/workflows/dependabot-ready.yml` adds a `ready-to-merge` label and pings once when all checks are green (it runs from the default branch, `staging`); it never checks out PR code.
 
 **Node.js:** pinned to a single major (`26.x`) in `package.json` `engines` and `.nvmrc` (used by CI). Vercel prefers `engines` over the dashboard setting, so an open range like `>=22` resolves to the newest runtime. The `@types/node` major must match too, and Dependabot ignores `@types/node` major bumps. Bump all of them together (`tests/config/node-version.test.ts` enforces it).
 
