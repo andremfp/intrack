@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCsvString, mapConsultationsToExportTable } from "@/exports/helpers";
+import {
+  buildCsvString,
+  buildMetricsExportSheets,
+  mapConsultationsToExportTable,
+} from "@/exports/helpers";
+import { TAB_CONSTANTS } from "@/constants";
+import { getEmptyMetrics } from "@/lib/api/consultation-metrics";
 import type { ExportTable } from "@/exports/types";
 import { makeConsultationMGF } from "../factories/consultation";
 
@@ -196,5 +202,39 @@ describe("mapConsultationsToExportTable — type-specific SM columns", () => {
       makeConsultationMGF({ type: "SA", details: { type: "SA" } }),
     ]);
     expect(rows[0][headers.indexOf("SM - Semanas")]).toBeNull();
+  });
+});
+
+describe("buildMetricsExportSheets — Presencial sheet (consultations tab)", () => {
+  const buildPresencialRows = () => {
+    const metrics = {
+      ...getEmptyMetrics(),
+      totalConsultations: 10,
+      byPresential: [
+        { presential: "true", count: 6 },
+        { presential: "false", count: 4 },
+      ],
+      phoneConsultations: 3,
+    };
+    const sheets = buildMetricsExportSheets({
+      metrics,
+      metadataRows: [],
+      activeTab: TAB_CONSTANTS.METRICS_SUB_TABS.CONSULTATIONS,
+    });
+    return sheets.find((s) => s.sheetName === "Presencial")?.rows;
+  };
+
+  it("labels non-presential rows as including medical acts and drops 'Remoto'", () => {
+    const rows = buildPresencialRows();
+    expect(rows).toContainEqual(["Presencial", 6]);
+    expect(rows).toContainEqual(["Não presencial (inclui actos médicos)", 4]);
+    expect(JSON.stringify(rows)).not.toContain("Remoto");
+  });
+
+  it("appends the phone consultations row", () => {
+    expect(buildPresencialRows()).toContainEqual([
+      "Consultas Telefónicas (não presenciais, exceto actos médicos)",
+      3,
+    ]);
   });
 });

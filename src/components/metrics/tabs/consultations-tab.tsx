@@ -116,7 +116,25 @@ export function ConsultationsTab({
                 info={METRICS_INFO.unitField}
                 data={metrics.byPresential}
                 getKey={(item) => item.presential}
-                getLabel={(key) => (key === "true" ? "Presencial" : "Remoto")}
+                getLabel={(key) =>
+                  key === "true" ? "Presencial" : "Não presencial"
+                }
+                getHint={(key) =>
+                  key === "false" ? "Inclui actos médicos" : undefined
+                }
+                getSubItems={(key) =>
+                  key === "false"
+                    ? [
+                        {
+                          key: "phone",
+                          label: "Consultas Telefónicas",
+                          tooltip:
+                            "Inclui todas as tipologias, exceto actos médicos",
+                          count: metrics.phoneConsultations,
+                        },
+                      ]
+                    : []
+                }
               />
             </div>
             <MetricCard
