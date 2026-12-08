@@ -6,6 +6,17 @@ import { latestPerNoc } from "./consultation-metrics-latest";
 // Structurally identical to ConsultationMGF exported from consultations.ts.
 type ConsultationMGFRow = Tables<"consultations_mgf">;
 
+/** WHO body-mass-index buckets, in display order (upper bound exclusive). */
+const IMC_BUCKETS = [
+  { key: "under", max: 18.5 },
+  { key: "normal", max: 25 },
+  { key: "over", max: 30 },
+  { key: "obese", max: Infinity },
+] as const;
+
+/** Cancer screening answers, in display order. */
+const SCREENING_VALUES = ["sim", "nao", "N/A"] as const;
+
 /** Consultation type "Acto Médico": non-presential AM are not phone calls. */
 const MEDICAL_ACT_TYPE = "AM";
 
@@ -28,6 +39,10 @@ export interface ConsultationMetrics {
   byVaccinationPlan: Array<{ vaccinationPlan: string; count: number }>;
   byAlcohol: Array<{ alcohol: string; count: number }>;
   byDrugs: Array<{ drugs: string; count: number }>;
+  /** Patients per WHO IMC bucket: under, normal, over, obese. */
+  byImc: Array<{ imc: string; count: number }>;
+  byColorectalScreening: Array<{ colorectalScreening: string; count: number }>;
+  byBreastScreening: Array<{ breastScreening: string; count: number }>;
   byFamilyType: Array<{ familyType: string; count: number }>;
   bySchoolLevel: Array<{ schoolLevel: string; count: number }>;
   byProfessionalSituation: Array<{
@@ -71,6 +86,9 @@ export function getEmptyMetrics(): ConsultationMetrics {
     byVaccinationPlan: [],
     byAlcohol: [],
     byDrugs: [],
+    byImc: [],
+    byColorectalScreening: [],
+    byBreastScreening: [],
     byFamilyType: [],
     bySchoolLevel: [],
     byProfessionalSituation: [],
@@ -147,6 +165,9 @@ export function calculateMetrics(
   const vaccinationPlanCounts = new Map<string, number>();
   const alcoholCounts = new Map<string, number>();
   const drugsCounts = new Map<string, number>();
+  const imcCounts = new Map<string, number>();
+  const colorectalScreeningCounts = new Map<string, number>();
+  const breastScreeningCounts = new Map<string, number>();
   const familyTypeCounts = new Map<string, number>();
   const schoolLevelCounts = new Map<string, number>();
   const professionalSituationCounts = new Map<string, number>();
@@ -395,6 +416,26 @@ export function calculateMetrics(
       );
     }
 
+    // IMC (details.imc is a number): WHO bucket; missing/invalid is left out
+    const imc = getDetail(c, "imc");
+    if (typeof imc === "number" && Number.isFinite(imc) && imc > 0) {
+      const bucket = IMC_BUCKETS.find((b) => imc < b.max)!.key;
+      imcCounts.set(bucket, (imcCounts.get(bucket) || 0) + 1);
+    }
+
+    // Cancer screenings (only patients aged 40-76 carry the field)
+    const countScreening = (counts: Map<string, number>, key: string) => {
+      const value = getDetail(c, key);
+      if (
+        typeof value === "string" &&
+        (SCREENING_VALUES as readonly string[]).includes(value)
+      ) {
+        counts.set(value, (counts.get(value) || 0) + 1);
+      }
+    };
+    countScreening(colorectalScreeningCounts, "colorectal_screening");
+    countScreening(breastScreeningCounts, "breast_screening");
+
     // Idosos ≥ 65: single selects count their option value
     const countOption = (counts: Map<string, number>, key: string) => {
       const value = getDetail(c, key);
@@ -491,6 +532,25 @@ export function calculateMetrics(
     count,
   }));
 
+  const byImc = IMC_BUCKETS.filter((b) => imcCounts.has(b.key)).map((b) => ({
+    imc: b.key,
+    count: imcCounts.get(b.key)!,
+  }));
+
+  const byColorectalScreening = SCREENING_VALUES.filter((v) =>
+    colorectalScreeningCounts.has(v)
+  ).map((v) => ({
+    colorectalScreening: v,
+    count: colorectalScreeningCounts.get(v)!,
+  }));
+
+  const byBreastScreening = SCREENING_VALUES.filter((v) =>
+    breastScreeningCounts.has(v)
+  ).map((v) => ({
+    breastScreening: v,
+    count: breastScreeningCounts.get(v)!,
+  }));
+
   const byFamilyType = Array.from(familyTypeCounts.entries()).map(
     ([familyType, count]) => ({ familyType, count })
   );
@@ -582,6 +642,9 @@ export function calculateMetrics(
 byVaccinationPlan,
     byAlcohol,
     byDrugs,
+    byImc,
+    byColorectalScreening,
+    byBreastScreening,
     byFamilyType,
     bySchoolLevel,
     byProfessionalSituation,

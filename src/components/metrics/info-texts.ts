@@ -15,16 +15,23 @@ export const METRICS_INFO = {
   generalAge:
     "Faixa etária dos utentes (NOC), com a idade da consulta mais recente de cada NOC no período. A idade média considera apenas utentes com idade e unidade de idade registadas.",
   generalTimeSeries: "Número de consultas por dia.",
-  // Unidade de Saúde tab
+  // Unidade de Saúde tab: the scope is stated once under the toolbar, so the
+  // tooltips below only describe what each card counts.
+  unitScope:
+    "Consultas na Unidade de Saúde, incluindo Acto Médico (AM), segundo os filtros ativos.",
   unitTypeTotal:
-    "Soma das consultas na Unidade de Saúde com tipologia registada, incluindo Acto Médico (AM), segundo os filtros ativos. Por isso pode ser superior ao total da página Geral.",
-  unitField:
-    "Consultas na Unidade de Saúde (incluindo AM) com este campo preenchido, segundo os filtros ativos. Consultas sem valor não aparecem.",
+    "Soma das consultas com tipologia registada. Por isso pode ser superior ao total da página Geral, que exclui AM.",
+  unitField: (field: string) =>
+    `Consultas com registo de “${field}”. Consultas sem este campo não aparecem.`,
   // Patient-level cards: deduped by NOC (see latestPerNoc).
-  unitPatientField:
-    "Utentes (NOC) com este campo preenchido na sua consulta mais recente na Unidade de Saúde (incluindo AM), dentro dos filtros ativos. Cada NOC conta uma só vez.",
+  unitPatientField: (field: string) =>
+    `Utentes (NOC) com registo de “${field}” na sua consulta mais recente no período. Cada NOC conta uma só vez.`,
+  unitImc:
+    "Utentes (NOC) com IMC registado na sua consulta mais recente no período, por classe da OMS. Cada NOC conta uma só vez.",
+  unitScreening: (field: string) =>
+    `Utentes (NOC) dos 40 aos 76 anos com registo de “${field}” na sua consulta mais recente no período. Cada NOC conta uma só vez.`,
   referrals:
-    "Conta cada referenciação registada nas consultas da Unidade de Saúde (incluindo AM). Uma consulta pode ter várias, por isso o total pode exceder o número de consultas.",
+    "Conta cada referenciação registada. Uma consulta pode ter várias, por isso o total pode exceder o número de consultas.",
   icpc2:
-    "Conta as ocorrências de cada código ICPC-2 nas consultas da Unidade de Saúde (incluindo AM). Uma consulta pode ter vários códigos, por isso a soma pode exceder o número de consultas.",
+    "Conta as ocorrências de cada código ICPC-2. Uma consulta pode ter vários códigos, por isso a soma pode exceder o número de consultas.",
 } as const;

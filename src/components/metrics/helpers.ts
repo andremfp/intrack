@@ -18,6 +18,18 @@ export function getFieldLabel(fieldKey: string, value: string): string {
   return value;
 }
 
+// WHO IMC buckets keyed by the metrics API (see IMC_BUCKETS)
+const IMC_LABELS: Record<string, string> = {
+  under: "Baixo peso (< 18,5)",
+  normal: "Normal (18,5–24,9)",
+  over: "Excesso de peso (25–29,9)",
+  obese: "Obesidade (≥ 30)",
+};
+
+export function getImcLabel(key: string): string {
+  return IMC_LABELS[key] ?? key;
+}
+
 // Boolean metrics are keyed "true"/"false" by the metrics API
 export function getBooleanLabel(key: string): string {
   return key === "true" ? "Sim" : "Não";
