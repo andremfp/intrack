@@ -265,6 +265,10 @@ export function parseDate(value: unknown): string | null {
 /**
  * Parses a number from string
  *
+ * Accepts a pt-PT decimal comma ("24,5"). A comma is only treated as the
+ * decimal separator when it is the single separator in the string, so mixed
+ * or repeated separators ("1,234,5", "1,2.3") stay invalid.
+ *
  * Returns: number | null (null if invalid/empty)
  */
 export function parseNumber(value: unknown): number | null {
@@ -274,7 +278,8 @@ export function parseNumber(value: unknown): number | null {
   const str = String(value).trim();
   if (!str) return null;
 
-  const num = Number(str);
+  const normalized = /^[^,.]*,[^,.]*$/.test(str) ? str.replace(",", ".") : str;
+  const num = Number(normalized);
   return Number.isNaN(num) ? null : num;
 }
 
