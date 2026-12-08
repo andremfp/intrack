@@ -59,6 +59,16 @@ describe("mapHeaderToKey", () => {
     expect(mapHeaderToKey("SM - Semanas")).toBe("sm_history_semanas");
   });
 
+  it("maps the SM surveillance headers (accented and plain)", () => {
+    expect(mapHeaderToKey("SM - IG na 1ª Consulta")).toBe("sm_history_ig_primeira_consulta");
+    expect(mapHeaderToKey("SM - Nº Consultas Vigilância")).toBe("sm_history_n_consultas_vigilancia");
+    expect(mapHeaderToKey("SM - Nº Consultas Vigilancia")).toBe("sm_history_n_consultas_vigilancia");
+    expect(mapHeaderToKey("SM - Gravidez Planeada")).toBe("sm_history_gravidez_planeada");
+    expect(mapHeaderToKey("SM - Consulta Pré-Concepcional")).toBe("sm_history_consulta_pre_concepcional");
+    expect(mapHeaderToKey("SM - Consulta Pre-Concepcional")).toBe("sm_history_consulta_pre_concepcional");
+    expect(mapHeaderToKey("SM - Gravidez de Alto Risco")).toBe("sm_history_alto_risco");
+  });
+
   it("returns null for an unknown header", () => {
     expect(mapHeaderToKey("Unknown Column")).toBeNull();
     expect(mapHeaderToKey("xyz")).toBeNull();

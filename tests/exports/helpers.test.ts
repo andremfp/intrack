@@ -205,6 +205,47 @@ describe("mapConsultationsToExportTable — type-specific SM columns", () => {
     ]);
     expect(rows[0][headers.indexOf("SM - Semanas")]).toBeNull();
   });
+
+  it("exports the surveillance fields (option labels, numbers, IG)", () => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({
+        type: "SM",
+        details: {
+          type: "SM",
+          sm: {
+            history: {
+              trimestre: "1t",
+              ig_primeira_consulta: "8+3",
+              n_consultas_vigilancia: 6,
+              gravidez_planeada: "desconhecido",
+              consulta_pre_concepcional: "nao",
+              alto_risco: "sim",
+            },
+          },
+        },
+      }),
+    ]);
+    const cell = (header: string) => rows[0][headers.indexOf(header)];
+    expect(cell("SM - IG na 1ª Consulta")).toBe("8+3");
+    expect(cell("SM - Nº Consultas Vigilância")).toBe(6);
+    expect(cell("SM - Gravidez Planeada")).toBe("Desconhecido");
+    expect(cell("SM - Consulta Pré-Concepcional")).toBe("Não");
+    expect(cell("SM - Gravidez de Alto Risco")).toBe("Sim");
+  });
+
+  it("exports null for the surveillance fields when unset", () => {
+    const { headers, rows } = smTable(null);
+    for (const header of [
+      "SM - IG na 1ª Consulta",
+      "SM - Nº Consultas Vigilância",
+      "SM - Gravidez Planeada",
+      "SM - Consulta Pré-Concepcional",
+      "SM - Gravidez de Alto Risco",
+    ]) {
+      expect(headers.indexOf(header)).toBeGreaterThan(-1);
+      expect(rows[0][headers.indexOf(header)]).toBeNull();
+    }
+  });
 });
 
 describe("buildMetricsExportSheets — Presencial sheet (consultations tab)", () => {
@@ -374,11 +415,14 @@ describe("mapConsultationsToExportTable — IMC column", () => {
 });
 
 describe("export headers ↔ import mapping", () => {
-  // Every DM/HTA/SA export column must be re-importable: its header maps to a
-  // key that resolves to a real section field of the same type. (SM is left
-  // out: its hyphenated "plano-vigilancia" key can't be parsed yet.)
+  // Every DM/HTA/SA/SM export column must be re-importable: its header maps to
+  // a key that resolves to a real section field of the same type. (SM Plano de
+  // Vigilância is left out: its hyphenated "plano-vigilancia" key can't be
+  // parsed yet.)
   const { headers } = mapConsultationsToExportTable([]);
-  const typeSpecific = headers.filter((h) => /^(DM|HTA|SA) - /.test(h));
+  const typeSpecific = headers.filter(
+    (h) => /^(DM|HTA|SA|SM) - /.test(h) && h !== "SM - Plano de Vigilância"
+  );
 
   it("has type-specific columns to check", () => {
     expect(typeSpecific.length).toBeGreaterThan(0);

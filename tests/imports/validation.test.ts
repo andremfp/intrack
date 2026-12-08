@@ -432,6 +432,48 @@ describe("validateImportRow — fixed-format fields (pattern)", () => {
   });
 });
 
+describe("validateImportRow — SM surveillance fields", () => {
+  function smField(key: string, value: unknown) {
+    return {
+      location: "unidade",
+      sex: "f",
+      details: { type: "SM", sm: { history: { trimestre: "1t", [key]: value } } },
+    };
+  }
+
+  it.each(["1+0", "8+3", "42+6"])("accepts IG na 1ª Consulta %s", (value) => {
+    expect(has(validate(smField("ig_primeira_consulta", value)), "ig_primeira_consulta")).toBe(false);
+  });
+
+  it.each(["0+0", "43+0", "8x3", "08+3"])("flags IG na 1ª Consulta %s", (value) => {
+    expect(
+      has(validate(smField("ig_primeira_consulta", value)), "ig_primeira_consulta", /formato/i),
+    ).toBe(true);
+  });
+
+  it.each([0, 6, 50])("accepts Nº Consultas Vigilância %s", (value) => {
+    expect(has(validate(smField("n_consultas_vigilancia", value)), "n_consultas_vigilancia")).toBe(false);
+  });
+
+  it.each([-1, 51, 2.5])("flags Nº Consultas Vigilância %s", (value) => {
+    expect(
+      has(validate(smField("n_consultas_vigilancia", value)), "n_consultas_vigilancia", /inteiro entre 0 e 50/),
+    ).toBe(true);
+  });
+
+  it("does not flag empty values — the fields are optional", () => {
+    for (const key of [
+      "ig_primeira_consulta",
+      "n_consultas_vigilancia",
+      "gravidez_planeada",
+      "consulta_pre_concepcional",
+      "alto_risco",
+    ]) {
+      expect(has(validate(smField(key, null)), key)).toBe(false);
+    }
+  });
+});
+
 describe("validateImportRow — citologia (optional, same visibility as Contraceptivo)", () => {
   const pf = (details: Record<string, unknown>, sex = "f") => ({
     location: "unidade",
