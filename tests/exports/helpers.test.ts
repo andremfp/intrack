@@ -6,6 +6,9 @@ import {
   mapConsultationsToExportTable,
 } from "@/exports/helpers";
 import { TAB_CONSTANTS } from "@/constants";
+import { parseTypeSpecificKey } from "@/imports/constants";
+import { mapImportRowToConsultation } from "@/imports/helpers";
+import { mapHeaderToKey } from "@/imports/mapping";
 import { getEmptyMetrics } from "@/lib/api/consultation-metrics";
 import type { ExportTable } from "@/exports/types";
 import { makeConsultationMGF } from "../factories/consultation";
@@ -203,6 +206,47 @@ describe("mapConsultationsToExportTable — type-specific SM columns", () => {
     ]);
     expect(rows[0][headers.indexOf("SM - Semanas")]).toBeNull();
   });
+
+  it("exports the surveillance fields (option labels, numbers, IG)", () => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({
+        type: "SM",
+        details: {
+          type: "SM",
+          sm: {
+            history: {
+              trimestre: "1t",
+              ig_primeira_consulta: "8+3",
+              n_consultas_vigilancia: 6,
+              gravidez_planeada: "desconhecido",
+              consulta_pre_concepcional: "nao",
+              alto_risco: "sim",
+            },
+          },
+        },
+      }),
+    ]);
+    const cell = (header: string) => rows[0][headers.indexOf(header)];
+    expect(cell("SM - IG na 1ª Consulta")).toBe("8+3");
+    expect(cell("SM - Nº Consultas Vigilância")).toBe(6);
+    expect(cell("SM - Gravidez Planeada")).toBe("Desconhecido");
+    expect(cell("SM - Consulta Pré-Concepcional")).toBe("Não");
+    expect(cell("SM - Gravidez de Alto Risco")).toBe("Sim");
+  });
+
+  it("exports null for the surveillance fields when unset", () => {
+    const { headers, rows } = smTable(null);
+    for (const header of [
+      "SM - IG na 1ª Consulta",
+      "SM - Nº Consultas Vigilância",
+      "SM - Gravidez Planeada",
+      "SM - Consulta Pré-Concepcional",
+      "SM - Gravidez de Alto Risco",
+    ]) {
+      expect(headers.indexOf(header)).toBeGreaterThan(-1);
+      expect(rows[0][headers.indexOf(header)]).toBeNull();
+    }
+  });
 });
 
 describe("buildMetricsExportSheets — Presencial sheet (consultations tab)", () => {
@@ -236,5 +280,274 @@ describe("buildMetricsExportSheets — Presencial sheet (consultations tab)", ()
       "Consultas Telefónicas (não presenciais, exceto actos médicos)",
       3,
     ]);
+  });
+});
+
+describe("mapConsultationsToExportTable — HTA history PAS/PAD columns", () => {
+  // The HTA history card is shared by HTA, SA and DM; DM prefixes keys with "hta_".
+  const cases = [
+    {
+      type: "HTA",
+      section: "history",
+      pas: ["HTA - Última PAS", "ultima_pas"],
+      pad: ["HTA - Última PAD", "ultima_pad"],
+    },
+    {
+      type: "SA",
+      section: "hta_history",
+      pas: ["SA - HTA Última PAS", "ultima_pas"],
+      pad: ["SA - HTA Última PAD", "ultima_pad"],
+    },
+    {
+      type: "DM",
+      section: "hta_history",
+      pas: ["DM - HTA Última PAS", "hta_ultima_pas"],
+      pad: ["DM - HTA Última PAD", "hta_ultima_pad"],
+    },
+  ];
+
+  describe.each(cases)("$type consultation", ({ type, section, pas, pad }) => {
+    const table = mapConsultationsToExportTable([
+      makeConsultationMGF({
+        type,
+        details: {
+          type,
+          [type.toLowerCase()]: {
+            [section]: { [pas[1]]: 135, [pad[1]]: 85 },
+          },
+        },
+      }),
+    ]);
+
+    it("exports both values as numbers under their own headers", () => {
+      expect(table.rows[0][table.headers.indexOf(pas[0])]).toBe(135);
+      expect(table.rows[0][table.headers.indexOf(pad[0])]).toBe(85);
+    });
+  });
+
+  it("exports null for a consultation of another type", () => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ type: "PF", details: { type: "PF" } }),
+    ]);
+    for (const header of ["HTA - Última PAS", "SA - HTA Última PAD"]) {
+      expect(headers).toContain(header);
+      expect(rows[0][headers.indexOf(header)]).toBeNull();
+    }
+  });
+});
+
+describe("mapConsultationsToExportTable — citologia columns", () => {
+  const col = (details: Record<string, string | boolean>, header: string) => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ details }),
+    ]);
+    return rows[0][headers.indexOf(header)];
+  };
+
+  it("exports Realização Citologia as Sim/Não", () => {
+    expect(col({ cytology_done: true }, "Realização Citologia")).toBe("Sim");
+    expect(col({ cytology_done: false }, "Realização Citologia")).toBe("Não");
+  });
+
+  it("exports Citologia Actualizada with the option label", () => {
+    expect(col({ cytology_up_to_date: "sim" }, "Citologia Actualizada")).toBe("Sim");
+    expect(col({ cytology_up_to_date: "nao" }, "Citologia Actualizada")).toBe("Não");
+    expect(col({ cytology_up_to_date: "N/A" }, "Citologia Actualizada")).toBe(
+      "Não Aplicável"
+    );
+  });
+
+  it("exports null when not filled", () => {
+    expect(col({}, "Realização Citologia")).toBeNull();
+    expect(col({}, "Citologia Actualizada")).toBeNull();
+  });
+
+  it("re-imports: the headers map back to the field keys", () => {
+    expect(mapHeaderToKey("Realização Citologia")).toBe("cytology_done");
+    expect(mapHeaderToKey("Citologia Actualizada")).toBe("cytology_up_to_date");
+  });
+});
+
+describe("buildMetricsExportSheets — citologia sheets", () => {
+  const sheets = buildMetricsExportSheets({
+    metrics: {
+      ...getEmptyMetrics(),
+      byCytologyDone: [
+        { cytologyDone: "true", count: 3 },
+        { cytologyDone: "false", count: 1 },
+      ],
+      byCytologyUpToDate: [{ cytologyUpToDate: "N/A", count: 2 }],
+    },
+    metadataRows: [],
+    activeTab: TAB_CONSTANTS.METRICS_SUB_TABS.CONSULTATIONS,
+  });
+
+  it("exports Realização Citologia counts as Sim/Não", () => {
+    const rows = sheets.find((s) => s.sheetName === "Realização Citologia")?.rows;
+    expect(rows).toContainEqual(["Sim", 3]);
+    expect(rows).toContainEqual(["Não", 1]);
+  });
+
+  it("exports Citologia Actualizada counts with option labels", () => {
+    const rows = sheets.find((s) => s.sheetName === "Citologia Actualizada")?.rows;
+    expect(rows).toContainEqual(["Não Aplicável", 2]);
+  });
+});
+
+describe("mapConsultationsToExportTable — IMC column", () => {
+  it("exports the IMC as a number under the IMC header", () => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ details: { imc: 24.5 } }),
+    ]);
+    expect(rows[0][headers.indexOf("IMC")]).toBe(24.5);
+  });
+
+  it("exports null when IMC is not filled", () => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ details: {} }),
+    ]);
+    expect(headers).toContain("IMC");
+    expect(rows[0][headers.indexOf("IMC")]).toBeNull();
+  });
+
+  it("re-imports: the IMC header maps back to the imc key", () => {
+    expect(mapHeaderToKey("IMC")).toBe("imc");
+  });
+});
+
+describe("export headers ↔ import mapping", () => {
+  // Every DM/HTA/SA/SM export column must be re-importable: its header maps to
+  // a key that resolves to a real section field of the same type. (SM Plano de
+  // Vigilância is left out: its hyphenated "plano-vigilancia" key can't be
+  // parsed yet.)
+  const { headers } = mapConsultationsToExportTable([]);
+  const typeSpecific = headers.filter(
+    (h) => /^(DM|HTA|SA|SM) - /.test(h) && h !== "SM - Plano de Vigilância"
+  );
+
+  it("has type-specific columns to check", () => {
+    expect(typeSpecific.length).toBeGreaterThan(0);
+  });
+
+  it.each(typeSpecific)("re-imports %s", (header) => {
+    const key = mapHeaderToKey(header);
+    expect(key).not.toBeNull();
+    const parsed = parseTypeSpecificKey(key as string);
+    expect(parsed?.typeKey).toBe(header.split(" - ")[0].toLowerCase());
+  });
+});
+
+describe("mapConsultationsToExportTable — Idosos ≥ 65 columns", () => {
+  const col = (details: Record<string, string | string[]>, header: string) => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ details }),
+    ]);
+    return rows[0][headers.indexOf(header)];
+  };
+
+  it("exports the single selects with the option label", () => {
+    expect(col({ functional_dependency: "dep_ligeira" }, "Grau Dependência Funcional")).toBe(
+      "Dependência Ligeira"
+    );
+    expect(col({ housing_context: "conjuge" }, "Contexto Habitacional")).toBe(
+      "Vive com Cônjuge"
+    );
+    expect(col({ caregiver: "necessita_sem" }, "Cuidador")).toBe(
+      "Necessita, mas não tem"
+    );
+    expect(col({ polypharmacy: "hiperpolimedicacao" }, "Polimedicação")).toBe(
+      "Hiperpolimedicação (≥ 10 fármacos)"
+    );
+  });
+
+  it("exports Vulnerabilidade Social as labels joined with semicolons", () => {
+    expect(
+      col({ social_vulnerability: ["isolamento", "insuf_apoio"] }, "Vulnerabilidade Social")
+    ).toBe("Isolamento; Insuficiência de Apoio");
+  });
+
+  it("exports null when not filled", () => {
+    for (const header of [
+      "Grau Dependência Funcional",
+      "Contexto Habitacional",
+      "Vulnerabilidade Social",
+      "Cuidador",
+      "Polimedicação",
+    ]) {
+      expect(col({}, header)).toBeNull();
+    }
+  });
+
+  it("re-imports: the headers map back to the field keys, accented or not", () => {
+    expect(mapHeaderToKey("Grau Dependência Funcional")).toBe("functional_dependency");
+    expect(mapHeaderToKey("Grau Dependencia Funcional")).toBe("functional_dependency");
+    expect(mapHeaderToKey("Contexto Habitacional")).toBe("housing_context");
+    expect(mapHeaderToKey("Vulnerabilidade Social")).toBe("social_vulnerability");
+    expect(mapHeaderToKey("Cuidador")).toBe("caregiver");
+    expect(mapHeaderToKey("Polimedicacao")).toBe("polypharmacy");
+  });
+});
+
+describe("Idosos ≥ 65 — export → import round trip", () => {
+  it("re-imports an exported row into the same stored values", () => {
+    const details = {
+      functional_dependency: "dep_grave",
+      housing_context: "institucionalizado",
+      social_vulnerability: ["insuf_economica", "outro"],
+      caregiver: "nao_necessita",
+      polypharmacy: "polimedicacao",
+    };
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ details }),
+    ]);
+    const row = Object.fromEntries(
+      headers.map((h, i) => [h, rows[0][i] == null ? "" : String(rows[0][i])])
+    );
+
+    const imported = mapImportRowToConsultation(
+      row,
+      headers,
+      "user",
+      "spec",
+      "MGF",
+      1
+    ).details as Record<string, unknown>;
+
+    expect(imported).toMatchObject(details);
+  });
+});
+
+describe("buildMetricsExportSheets — Idosos ≥ 65 sheets", () => {
+  const sheets = buildMetricsExportSheets({
+    metrics: {
+      ...getEmptyMetrics(),
+      byFunctionalDependency: [{ functionalDependency: "dep_grave", count: 2 }],
+      byHousingContext: [{ housingContext: "conjuge", count: 3 }],
+      bySocialVulnerability: [{ socialVulnerability: "insuf_apoio", count: 1 }],
+      byCaregiver: [{ caregiver: "necessita_sem", count: 4 }],
+      byPolypharmacy: [{ polypharmacy: "hiperpolimedicacao", count: 5 }],
+    },
+    metadataRows: [],
+    activeTab: TAB_CONSTANTS.METRICS_SUB_TABS.CONSULTATIONS,
+  });
+  const rows = (name: string) => sheets.find((s) => s.sheetName === name)?.rows;
+
+  it.each([
+    ["Grau Dependência Funcional", "Dependência Grave", 2],
+    ["Contexto Habitacional", "Vive com Cônjuge", 3],
+    ["Vulnerabilidade Social", "Insuficiência de Apoio", 1],
+    ["Cuidador", "Necessita, mas não tem", 4],
+    ["Polimedicação", "Hiperpolimedicação (≥ 10 fármacos)", 5],
+  ])("exports the %s counts with option labels", (sheet, label, count) => {
+    expect(rows(sheet)).toContainEqual([label, count]);
+  });
+
+  it("omits the sheets when there is no data", () => {
+    const empty = buildMetricsExportSheets({
+      metrics: getEmptyMetrics(),
+      metadataRows: [],
+      activeTab: TAB_CONSTANTS.METRICS_SUB_TABS.CONSULTATIONS,
+    });
+    expect(empty.find((s) => s.sheetName === "Cuidador")).toBeUndefined();
   });
 });

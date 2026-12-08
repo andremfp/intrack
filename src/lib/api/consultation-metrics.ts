@@ -32,6 +32,13 @@ export interface ConsultationMetrics {
   }>;
   byContraceptive: Array<{ contraceptive: string; count: number }>;
   byNewContraceptive: Array<{ newContraceptive: string; count: number }>;
+  byCytologyDone: Array<{ cytologyDone: string; count: number }>;
+  byCytologyUpToDate: Array<{ cytologyUpToDate: string; count: number }>;
+  byFunctionalDependency: Array<{ functionalDependency: string; count: number }>;
+  byHousingContext: Array<{ housingContext: string; count: number }>;
+  bySocialVulnerability: Array<{ socialVulnerability: string; count: number }>;
+  byCaregiver: Array<{ caregiver: string; count: number }>;
+  byPolypharmacy: Array<{ polypharmacy: string; count: number }>;
   byDiagnosis: Array<{ code: string; count: number }>;
   byProblems: Array<{ code: string; count: number }>;
   byNewDiagnosis: Array<{ code: string; count: number }>;
@@ -64,6 +71,13 @@ export function getEmptyMetrics(): ConsultationMetrics {
     byProfessionalSituation: [],
     byContraceptive: [],
     byNewContraceptive: [],
+    byCytologyDone: [],
+    byCytologyUpToDate: [],
+    byFunctionalDependency: [],
+    byHousingContext: [],
+    bySocialVulnerability: [],
+    byCaregiver: [],
+    byPolypharmacy: [],
     byDiagnosis: [],
     byProblems: [],
     byNewDiagnosis: [],
@@ -126,6 +140,14 @@ export function calculateMetrics(
   const professionalSituationCounts = new Map<string, number>();
   const contraceptiveCounts = new Map<string, number>();
   const newContraceptiveCounts = new Map<string, number>();
+  const cytologyDoneCounts = new Map<string, number>();
+  const cytologyUpToDateCounts = new Map<string, number>();
+  // Idosos ≥ 65 card
+  const functionalDependencyCounts = new Map<string, number>();
+  const housingContextCounts = new Map<string, number>();
+  const socialVulnerabilityCounts = new Map<string, number>();
+  const caregiverCounts = new Map<string, number>();
+  const polypharmacyCounts = new Map<string, number>();
   const diagnosisCounts = new Map<string, number>();
   const problemsCounts = new Map<string, number>();
   const newDiagnosisCounts = new Map<string, number>();
@@ -259,6 +281,49 @@ export function calculateMetrics(
         key,
         (newContraceptiveCounts.get(key) || 0) + 1
       );
+    }
+
+    // Cytology done counting (stored as a boolean)
+    const cytologyDone = getDetail(c, "cytology_done");
+    if (typeof cytologyDone === "boolean") {
+      const key = cytologyDone ? "true" : "false";
+      cytologyDoneCounts.set(key, (cytologyDoneCounts.get(key) || 0) + 1);
+    }
+
+    // Cytology up-to-date counting (option value)
+    const cytologyUpToDate = getDetail(c, "cytology_up_to_date");
+    if (cytologyUpToDate && typeof cytologyUpToDate === "string") {
+      cytologyUpToDateCounts.set(
+        cytologyUpToDate,
+        (cytologyUpToDateCounts.get(cytologyUpToDate) || 0) + 1
+      );
+    }
+
+    // Idosos ≥ 65: single selects count their option value
+    const countOption = (counts: Map<string, number>, key: string) => {
+      const value = getDetail(c, key);
+      if (value && typeof value === "string") {
+        counts.set(value, (counts.get(value) || 0) + 1);
+      }
+    };
+    countOption(functionalDependencyCounts, "functional_dependency");
+    countOption(housingContextCounts, "housing_context");
+    countOption(caregiverCounts, "caregiver");
+    countOption(polypharmacyCounts, "polypharmacy");
+
+    // Social vulnerability is a multi-select: each distinct option counts once
+    const socialVulnerability = getDetail(c, "social_vulnerability");
+    if (Array.isArray(socialVulnerability)) {
+      new Set(
+        socialVulnerability.filter(
+          (item): item is string => typeof item === "string" && item !== ""
+        )
+      ).forEach((item) => {
+        socialVulnerabilityCounts.set(
+          item,
+          (socialVulnerabilityCounts.get(item) || 0) + 1
+        );
+      });
     }
 
     // Diagnosis codes counting
@@ -427,6 +492,34 @@ export function calculateMetrics(
     ([newContraceptive, count]) => ({ newContraceptive, count })
   );
 
+  const byCytologyDone = Array.from(cytologyDoneCounts.entries()).map(
+    ([cytologyDone, count]) => ({ cytologyDone, count })
+  );
+
+  const byCytologyUpToDate = Array.from(cytologyUpToDateCounts.entries())
+    .map(([cytologyUpToDate, count]) => ({ cytologyUpToDate, count }))
+    .sort((a, b) => b.count - a.count);
+
+  const sortedCounts = <K extends string>(
+    counts: Map<string, number>,
+    key: K
+  ): Array<Record<K, string> & { count: number }> =>
+    Array.from(counts.entries())
+      .map(([value, count]) => ({ [key]: value, count }) as Record<K, string> & { count: number })
+      .sort((a, b) => b.count - a.count);
+
+  const byFunctionalDependency = sortedCounts(
+    functionalDependencyCounts,
+    "functionalDependency"
+  );
+  const byHousingContext = sortedCounts(housingContextCounts, "housingContext");
+  const bySocialVulnerability = sortedCounts(
+    socialVulnerabilityCounts,
+    "socialVulnerability"
+  );
+  const byCaregiver = sortedCounts(caregiverCounts, "caregiver");
+  const byPolypharmacy = sortedCounts(polypharmacyCounts, "polypharmacy");
+
   const byDiagnosis = Array.from(diagnosisCounts.entries())
     .map(([code, count]) => ({ code, count }))
     .sort((a, b) => b.count - a.count);
@@ -474,6 +567,13 @@ byVaccinationPlan,
     byProfessionalSituation,
     byContraceptive,
     byNewContraceptive,
+    byCytologyDone,
+    byCytologyUpToDate,
+    byFunctionalDependency,
+    byHousingContext,
+    bySocialVulnerability,
+    byCaregiver,
+    byPolypharmacy,
     byDiagnosis,
     byProblems,
     byNewDiagnosis,

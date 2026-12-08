@@ -128,6 +128,32 @@ describe("buildFiltersSummary", () => {
     );
   });
 
+  it("includes the citologia filters", () => {
+    expect(buildFiltersSummary({ cytology_done: true })).toBe(
+      "Realização Citologia: Sim"
+    );
+    expect(buildFiltersSummary({ cytology_done: false })).toBe(
+      "Realização Citologia: Não"
+    );
+    expect(buildFiltersSummary({ cytology_up_to_date: "N/A" })).toBe(
+      "Citologia Actualizada: N/A"
+    );
+  });
+
+  it("includes the Idosos ≥ 65 filters with their option labels", () => {
+    expect(
+      buildFiltersSummary({
+        functional_dependency: "dep_ligeira",
+        housing_context: "sozinho",
+        social_vulnerability: "isolamento",
+        caregiver: "informal",
+        polypharmacy: "nao",
+      })
+    ).toBe(
+      "Grau Dependência Funcional: Dependência Ligeira | Contexto Habitacional: Vive Sozinho | Vulnerabilidade Social: Isolamento | Cuidador: Informal | Polimedicação: Não"
+    );
+  });
+
   it("joins multiple active filters with ' | '", () => {
     const result = buildFiltersSummary({ year: 1, sex: "f", type: "SA" });
     expect(result).toBe("Ano: 1 | Sexo: f | Tipologia: SA");

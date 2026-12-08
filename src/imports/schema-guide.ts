@@ -145,6 +145,17 @@ const FIELD_DOCUMENTATION: Record<
     validationRules: ["Deve corresponder a uma opção válida se preenchido"],
     notes: "Campo opcional para histórico clínico",
   },
+  imc: {
+    description: "Índice de massa corporal (IMC), sem unidade",
+    acceptedFormats: ["Número"],
+    examples: ["24.5", "30"],
+    validationRules: [
+      "Deve ser um número válido",
+      "Entre 0 e 50 (inclusive)",
+      "No máximo 1 casa decimal",
+    ],
+    notes: "Campo opcional para histórico clínico",
+  },
   chronic_diseases: {
     description: "Lista de doenças crónicas do paciente",
     acceptedFormats: ["Texto separado por ponto e vírgula"],
@@ -203,6 +214,43 @@ const FIELD_DOCUMENTATION: Record<
     description: "Novo método contraceptivo prescrito",
     validationRules: ["Deve corresponder a uma opção válida se preenchido"],
     notes: "Para mudanças de método contraceptivo",
+  },
+  cytology_done: {
+    description: "Realização de citologia cervico-vaginal",
+    acceptedFormats: ["Sim", "Não"],
+    validationRules: ["Deve ser Sim ou Não se preenchido"],
+    notes: "Campo opcional para planeamento familiar",
+  },
+  cytology_up_to_date: {
+    description: "Rastreio citológico actualizado",
+    acceptedFormats: ["Sim", "Não", "N/A"],
+    validationRules: ["Deve corresponder a uma opção válida se preenchido"],
+    notes: "Campo opcional para planeamento familiar",
+  },
+  functional_dependency: {
+    description: "Grau de dependência funcional do utente idoso",
+    validationRules: ["Deve corresponder a uma opção válida se preenchido"],
+    notes: "Campo opcional, só para consultas na Unidade de Saúde com idade ≥ 65 anos",
+  },
+  housing_context: {
+    description: "Contexto habitacional do utente idoso",
+    validationRules: ["Deve corresponder a uma opção válida se preenchido"],
+    notes: "Campo opcional, só para consultas na Unidade de Saúde com idade ≥ 65 anos",
+  },
+  social_vulnerability: {
+    description: "Vulnerabilidades sociais do utente idoso",
+    validationRules: ["Cada opção separada por ';' e deve ser válida"],
+    notes: "Campo opcional, só para consultas na Unidade de Saúde com idade ≥ 65 anos",
+  },
+  caregiver: {
+    description: "Situação de cuidador do utente idoso",
+    validationRules: ["Deve corresponder a uma opção válida se preenchido"],
+    notes: "Campo opcional, só para consultas na Unidade de Saúde com idade ≥ 65 anos",
+  },
+  polypharmacy: {
+    description: "Nível de polimedicação do utente idoso",
+    validationRules: ["Deve corresponder a uma opção válida se preenchido"],
+    notes: "Campo opcional, só para consultas na Unidade de Saúde com idade ≥ 65 anos",
   },
   procedure: {
     description: "Procedimentos realizados na consulta",
@@ -276,6 +324,7 @@ function createTypeSpecificFieldGuide(
   const typeLabels: Record<string, string> = {
     dm: "Diabetes",
     hta: "Hipertensão Arterial",
+    sa: "Saúde Adulto",
     sm: "Saúde Materna",
   };
 
@@ -290,7 +339,17 @@ function createTypeSpecificFieldGuide(
   if (field.type === "number") {
     baseDocs.acceptedFormats = ["Número"];
     baseDocs.examples = ["1.2", "150", "45.5"];
-    baseDocs.validationRules = ["Deve ser um número válido"];
+    baseDocs.validationRules = [
+      field.integer ? "Deve ser um número inteiro" : "Deve ser um número válido",
+    ];
+    if (field.min !== undefined && field.max !== undefined) {
+      baseDocs.examples = [String(field.min), String(field.max)];
+      baseDocs.validationRules.push(
+        `Entre ${field.min} e ${field.max} (inclusive)`,
+      );
+    } else if (field.integer) {
+      baseDocs.examples = ["1", "150"];
+    }
   } else if (field.type === "text") {
     if (field.pattern) {
       // Fixed-format text (e.g. Semanas): document the real rule and example
@@ -338,6 +397,7 @@ export function getTypeSpecificFieldsGuide(): SchemaSection[] {
       const typeLabels: Record<string, string> = {
         dm: "Diabetes",
         hta: "Hipertensão Arterial",
+        sa: "Saúde Adulto",
         sm: "Saúde Materna",
       };
       const typeLabel = typeLabels[typeKey] || typeKey.toUpperCase();
@@ -346,6 +406,7 @@ export function getTypeSpecificFieldsGuide(): SchemaSection[] {
         const sectionLabels: Record<string, string> = {
           exams: "Exames",
           history: "Historial",
+          hta_history: "Historial HTA",
         };
         const sectionLabel = sectionLabels[section.key] || section.key;
 

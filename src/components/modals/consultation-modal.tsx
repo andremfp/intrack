@@ -28,6 +28,7 @@ import { useConsultationForm } from "@/hooks/consultations/use-consultation-form
 import {
   validateForm,
   serializeFormValues,
+  clearHiddenFieldValues,
   getFieldsThatWouldBeCleared,
   type ClearedItems,
 } from "@/components/forms/consultation/helpers";
@@ -36,7 +37,6 @@ import {
   evaluateFieldRule,
   isFieldRequired,
   isFieldVisible,
-  resolveTypeSections,
 } from "@/components/forms/consultation/helpers";
 import {
   Dialog,
@@ -72,54 +72,6 @@ export function ConsultationModal({
   // Items (specialty fields + type sections) that would be cleared; non-null triggers the confirmation dialog.
   const [itemsToBeCleared, setItemsToBeCleared] =
     useState<ClearedItems | null>(null);
-
-  /**
-   * For updates, clear values for fields that are hidden by the current UI conditions
-   * so they are written as null in `details` and don't linger in the DB.
-   *
-   * Note: this does NOT mutate form state; it only affects the payload we serialize.
-   */
-  const sanitizeFormValuesForUpdate = (values: FormValues): FormValues => {
-    const sanitized: FormValues = { ...values };
-    const ctx = buildFieldRuleContext(values);
-
-    // Helper: clear a key to an "empty" value that serializes to null.
-    // For array-valued fields, we use [] so serializeFieldValue returns null.
-    // For all other fields, we use "" so serializeFieldValue returns null.
-    const clearKey = (key: string, fieldType?: string) => {
-      sanitized[key] =
-        fieldType === "text-list" ||
-        fieldType === "multi-select" ||
-        fieldType === "code-search"
-          ? []
-          : "";
-    };
-
-    // Clear hidden specialty fields (driven by each field's visibleWhen)
-    specialtyFields.forEach((field) => {
-      if (!isFieldVisible(field, ctx)) {
-        clearKey(field.key, field.type);
-      }
-    });
-
-    // Clear hidden type-specific fields (driven by section.visibleWhen + field.visibleWhen)
-    const typeSections = resolveTypeSections(ctx.type);
-    typeSections.forEach((section) => {
-      const sectionVisible = evaluateFieldRule(section.visibleWhen, ctx, true);
-      if (!sectionVisible) {
-        section.fields.forEach((field) => clearKey(field.key, field.type));
-        return;
-      }
-
-      section.fields.forEach((field) => {
-        if (!isFieldVisible(field, ctx)) {
-          clearKey(field.key, field.type);
-        }
-      });
-    });
-
-    return sanitized;
-  };
 
   const handleClose = () => {
     if (isSaving) return;
@@ -162,10 +114,11 @@ export function ConsultationModal({
     setIsSaving(true);
 
     try {
-      const valuesForSerialization =
-        isEditing && editingConsultation
-          ? sanitizeFormValuesForUpdate(formValues as FormValues)
-          : formValues;
+      // Hidden fields are emptied on create and update so stale input is never saved
+      const valuesForSerialization = clearHiddenFieldValues(
+        formValues as FormValues,
+        specialtyFields
+      );
 
       const details = prepareConsultationDetails(
         specialty!.code,

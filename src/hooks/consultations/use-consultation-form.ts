@@ -148,6 +148,7 @@ export function useConsultationForm(
     const order = [
       "consultation_info",
       "patient_info",
+      "elderly", // Appears right after the patient data, near the Idade field that unlocks it
       "type_specific", // Type-specific sections appear right after consultation_info
       "clinical_history",
       "diagnosis",

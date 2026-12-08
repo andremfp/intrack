@@ -72,6 +72,7 @@ function getFieldType(field: string): "string" | "number" | "boolean" {
   if (
     field === "presential" ||
     field === "vaccination_plan" ||
+    field === "cytology_done" ||
     field === "alcohol" ||
     field === "drugs"
   ) {
@@ -108,6 +109,13 @@ function mapEnabledFieldsToSetterFields(
       case "smoker":
       case "contraceptive":
       case "new_contraceptive":
+      case "cytology_done":
+      case "cytology_up_to_date":
+      case "functional_dependency":
+      case "housing_context":
+      case "social_vulnerability":
+      case "caregiver":
+      case "polypharmacy":
       case "family_type":
       case "school_level":
       case "profession":
@@ -475,8 +483,10 @@ export function generatePrettyFilterLabel(
       return `Presencial: ${value ? "Sim" : "Não"}`;
     case "vaccination_plan":
       return `PNV Cumprido: ${value ? "Sim" : "Não"}`;
+    case "cytology_done":
+      return `Realização Citologia: ${value ? "Sim" : "Não"}`;
     case "alcohol":
-      return `Alcoól: ${value ? "Sim" : "Não"}`;
+      return `Álcool: ${value ? "Sim" : "Não"}`;
     case "drugs":
       return `Drogas: ${value ? "Sim" : "Não"}`;
     default: {

@@ -12,6 +12,7 @@ import {
   type SpecialtyDetails,
 } from "@/constants";
 import type { FormValues, FieldError } from "@/hooks/consultations/types";
+import { getNumberRangeError } from "@/utils/number-range";
 
 export function resolveTypeSections(typeValue: string | null | undefined) {
   if (!typeValue) return [];
@@ -32,7 +33,18 @@ export function buildFieldRuleContext(
         ? false
         : undefined;
 
+  // Empty or non-numeric ages stay undefined so age-based rules do not match
+  const ageNumber =
+    typeof formValues.age === "string" && formValues.age.trim() !== ""
+      ? Number(formValues.age)
+      : NaN;
+
   return {
+    age: Number.isFinite(ageNumber) ? ageNumber : undefined,
+    age_unit:
+      typeof formValues.age_unit === "string" && formValues.age_unit
+        ? formValues.age_unit
+        : "years",
     location:
       typeof formValues.location === "string" ? formValues.location : "",
     sex: typeof formValues.sex === "string" ? formValues.sex : "",
@@ -157,6 +169,17 @@ export function validateForm(
     const message =
       field.patternMessage ?? `O campo ${field.label} tem um formato inválido.`;
     toasts.error("Formato inválido", message);
+    return { key: field.key, message };
+  }
+
+  // Check bounded number fields (e.g. Última PAS 0–230); empty values stay optional.
+  for (const field of visibleFields) {
+    if (field.type !== "number") continue;
+
+    const message = getNumberRangeError(field, getStringValue(formValues, field.key));
+    if (!message) continue;
+
+    toasts.error("Valor inválido", message);
     return { key: field.key, message };
   }
 
@@ -346,6 +369,44 @@ export function getFieldsThatWouldBeCleared(
   });
 
   return { fields, sections };
+}
+
+/**
+ * Returns a copy of the form values with every field hidden by the current
+ * visibility rules emptied, so stale input never reaches the saved payload.
+ * Form state itself is untouched: a hidden field keeps its value in the UI and
+ * re-appears with it if its rule matches again.
+ */
+export function clearHiddenFieldValues(
+  formValues: FormValues,
+  specialtyFields: SpecialtyField[],
+): FormValues {
+  const cleared: FormValues = { ...formValues };
+  const ctx = buildFieldRuleContext(formValues);
+
+  // Array-valued fields empty to [] and everything else to "", both of which
+  // serializeFieldValue turns into null.
+  const clearField = (field: SpecialtyField) => {
+    cleared[field.key] =
+      field.type === "text-list" ||
+      field.type === "multi-select" ||
+      field.type === "code-search"
+        ? []
+        : "";
+  };
+
+  specialtyFields.forEach((field) => {
+    if (!isFieldVisible(field, ctx)) clearField(field);
+  });
+
+  resolveTypeSections(ctx.type).forEach((section) => {
+    const sectionVisible = evaluateFieldRule(section.visibleWhen, ctx, true);
+    section.fields.forEach((field) => {
+      if (!sectionVisible || !isFieldVisible(field, ctx)) clearField(field);
+    });
+  });
+
+  return cleared;
 }
 
 export function serializeFormValues(

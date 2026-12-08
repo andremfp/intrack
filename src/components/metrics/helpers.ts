@@ -18,6 +18,11 @@ export function getFieldLabel(fieldKey: string, value: string): string {
   return value;
 }
 
+// Boolean metrics are keyed "true"/"false" by the metrics API
+export function getBooleanLabel(key: string): string {
+  return key === "true" ? "Sim" : "Não";
+}
+
 // Helper to map sex codes to labels
 export function getSexLabel(sex: string): string {
   const sexLabels: Record<string, string> = {
@@ -61,6 +66,13 @@ export function mapEnabledFieldsToDataFields(
       case "smoker":
       case "contraceptive":
       case "new_contraceptive":
+      case "cytology_done":
+      case "cytology_up_to_date":
+      case "functional_dependency":
+      case "housing_context":
+      case "social_vulnerability":
+      case "caregiver":
+      case "polypharmacy":
       case "family_type":
       case "school_level":
       case "profession":

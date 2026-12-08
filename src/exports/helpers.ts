@@ -208,6 +208,25 @@ interface ExportColumnConfig {
   ) => ConsultationExportCell;
 }
 
+// Numbers stay numeric in the sheet; non-numeric leftovers fall back to text.
+function formatNumberCell(value: unknown): ConsultationExportCell {
+  if (typeof value === "number") return value;
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(value);
+  // 0 is a valid value (e.g. zero surveillance visits), so test finiteness, not truthiness.
+  return Number.isFinite(parsed) ? parsed : String(value);
+}
+
+// Formats a Saúde Materna history select as its option label.
+function smHistorySelectFormatter(fieldKey: string) {
+  return (value: unknown): ConsultationExportCell => {
+    const field = MGF_CONSULTATION_TYPE_SECTIONS.sm
+      ?.find((s) => s.key === "history")
+      ?.fields.find((f) => f.key === fieldKey);
+    return formatWithOptions(field, value);
+  };
+}
+
 const EXPORT_COLUMNS: ExportColumnConfig[] = [
   {
     key: "id",
@@ -294,10 +313,46 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
       formatWithOptions(mgfFieldByKey.get("profession"), value),
   },
   {
+    key: "functional_dependency",
+    header: "Grau Dependência Funcional",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("functional_dependency"), value),
+  },
+  {
+    key: "housing_context",
+    header: "Contexto Habitacional",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("housing_context"), value),
+  },
+  {
+    key: "social_vulnerability",
+    header: "Vulnerabilidade Social",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("social_vulnerability"), value),
+  },
+  {
+    key: "caregiver",
+    header: "Cuidador",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("caregiver"), value),
+  },
+  {
+    key: "polypharmacy",
+    header: "Polimedicação",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("polypharmacy"), value),
+  },
+  {
     key: "vaccination_plan",
     header: "PNV Cumprido",
     source: "details",
     formatter: (value) => formatBoolean(value),
+  },
+  {
+    key: "imc",
+    header: "IMC",
+    source: "details",
+    formatter: (value) => formatNumberCell(value),
   },
   {
     key: "type",
@@ -355,6 +410,19 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
     source: "details",
     formatter: (value) =>
       formatWithOptions(mgfFieldByKey.get("new_contraceptive"), value),
+  },
+  {
+    key: "cytology_done",
+    header: "Realização Citologia",
+    source: "details",
+    formatter: (value) => formatBoolean(value),
+  },
+  {
+    key: "cytology_up_to_date",
+    header: "Citologia Actualizada",
+    source: "details",
+    formatter: (value) =>
+      formatWithOptions(mgfFieldByKey.get("cytology_up_to_date"), value),
   },
   {
     key: "diagnosis",
@@ -512,6 +580,24 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
     fieldKey: "hta_complicacoes",
     formatter: (value) => formatTextList(value),
   },
+  {
+    key: "dm_hta_history_hta_ultima_pas",
+    header: "DM - HTA Última PAS",
+    source: "type_specific",
+    typeKey: "dm",
+    sectionKey: "hta_history",
+    fieldKey: "hta_ultima_pas",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "dm_hta_history_hta_ultima_pad",
+    header: "DM - HTA Última PAD",
+    source: "type_specific",
+    typeKey: "dm",
+    sectionKey: "hta_history",
+    fieldKey: "hta_ultima_pad",
+    formatter: formatNumberCell,
+  },
   // Type-specific fields: HTA (Hipertensão Arterial)
   {
     key: "hta_exams_creatinina",
@@ -596,6 +682,106 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
     fieldKey: "complicacoes",
     formatter: (value) => formatTextList(value),
   },
+  {
+    key: "hta_history_ultima_pas",
+    header: "HTA - Última PAS",
+    source: "type_specific",
+    typeKey: "hta",
+    sectionKey: "history",
+    fieldKey: "ultima_pas",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "hta_history_ultima_pad",
+    header: "HTA - Última PAD",
+    source: "type_specific",
+    typeKey: "hta",
+    sectionKey: "history",
+    fieldKey: "ultima_pad",
+    formatter: formatNumberCell,
+  },
+  // Type-specific fields: SA (Saúde Adulto) — same cards as HTA
+  {
+    key: "sa_exams_creatinina",
+    header: "SA - Creatinina (mg/dL)",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "exams",
+    fieldKey: "creatinina",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "sa_exams_score2",
+    header: "SA - Score2",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "exams",
+    fieldKey: "score2",
+    formatter: (value) => (value ? String(value) : null),
+  },
+  {
+    key: "sa_exams_albuminuria",
+    header: "SA - Albuminuria (mg/g)",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "exams",
+    fieldKey: "albuminuria",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "sa_exams_ldl",
+    header: "SA - LDL (mg/dL)",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "exams",
+    fieldKey: "ldl",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "sa_exams_tfg",
+    header: "SA - TFG (mL/min)",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "exams",
+    fieldKey: "tfg",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "sa_hta_history_medicamentos",
+    header: "SA - HTA Medicamentos",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "hta_history",
+    fieldKey: "medicamentos",
+    formatter: (value) => formatTextList(value),
+  },
+  {
+    key: "sa_hta_history_complicacoes",
+    header: "SA - HTA Complicações",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "hta_history",
+    fieldKey: "complicacoes",
+    formatter: (value) => formatTextList(value),
+  },
+  {
+    key: "sa_hta_history_ultima_pas",
+    header: "SA - HTA Última PAS",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "hta_history",
+    fieldKey: "ultima_pas",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "sa_hta_history_ultima_pad",
+    header: "SA - HTA Última PAD",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "hta_history",
+    fieldKey: "ultima_pad",
+    formatter: formatNumberCell,
+  },
   // Type-specific fields: SM (Saúde Materna)
   {
     key: "sm_history_trimestre",
@@ -604,12 +790,7 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
     typeKey: "sm",
     sectionKey: "history",
     fieldKey: "trimestre",
-    formatter: (value) => {
-      const field = MGF_CONSULTATION_TYPE_SECTIONS.sm?.[0]?.fields?.find(
-        (f) => f.key === "trimestre"
-      );
-      return formatWithOptions(field, value);
-    },
+    formatter: smHistorySelectFormatter("trimestre"),
   },
   {
     key: "sm_history_semanas",
@@ -619,6 +800,51 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
     sectionKey: "history",
     fieldKey: "semanas",
     formatter: (value) => (value ? String(value) : null),
+  },
+  {
+    key: "sm_history_ig_primeira_consulta",
+    header: "SM - IG na 1ª Consulta",
+    source: "type_specific",
+    typeKey: "sm",
+    sectionKey: "history",
+    fieldKey: "ig_primeira_consulta",
+    formatter: (value) => (value ? String(value) : null),
+  },
+  {
+    key: "sm_history_n_consultas_vigilancia",
+    header: "SM - Nº Consultas Vigilância",
+    source: "type_specific",
+    typeKey: "sm",
+    sectionKey: "history",
+    fieldKey: "n_consultas_vigilancia",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "sm_history_gravidez_planeada",
+    header: "SM - Gravidez Planeada",
+    source: "type_specific",
+    typeKey: "sm",
+    sectionKey: "history",
+    fieldKey: "gravidez_planeada",
+    formatter: smHistorySelectFormatter("gravidez_planeada"),
+  },
+  {
+    key: "sm_history_consulta_pre_concepcional",
+    header: "SM - Consulta Pré-Concepcional",
+    source: "type_specific",
+    typeKey: "sm",
+    sectionKey: "history",
+    fieldKey: "consulta_pre_concepcional",
+    formatter: smHistorySelectFormatter("consulta_pre_concepcional"),
+  },
+  {
+    key: "sm_history_alto_risco",
+    header: "SM - Gravidez de Alto Risco",
+    source: "type_specific",
+    typeKey: "sm",
+    sectionKey: "history",
+    fieldKey: "alto_risco",
+    formatter: smHistorySelectFormatter("alto_risco"),
   },
   {
     key: "sm_history_plano_vigilancia",
@@ -891,6 +1117,53 @@ export function buildMetricsExportSheets(params: {
             item.newContraceptive
           ),
           item.count,
+        ]),
+      });
+    }
+
+    // Realização Citologia
+    if (metrics.byCytologyDone.length > 0) {
+      pushWithMetadata({
+        sheetName: "Realização Citologia",
+        headers: ["Categoria", "Consultas"],
+        rows: metrics.byCytologyDone.map((item) => [
+          formatBoolean(item.cytologyDone),
+          item.count,
+        ]),
+      });
+    }
+
+    // Citologia Actualizada
+    if (metrics.byCytologyUpToDate.length > 0) {
+      pushWithMetadata({
+        sheetName: "Citologia Actualizada",
+        headers: ["Categoria", "Consultas"],
+        rows: metrics.byCytologyUpToDate.map((item) => [
+          formatWithOptions(
+            mgfFieldByKey.get("cytology_up_to_date"),
+            item.cytologyUpToDate
+          ),
+          item.count,
+        ]),
+      });
+    }
+
+    // Idosos ≥ 65: one sheet per field, with option labels
+    const elderlySheets = [
+      ["Grau Dependência Funcional", "functional_dependency", metrics.byFunctionalDependency.map((i) => [i.functionalDependency, i.count] as const)],
+      ["Contexto Habitacional", "housing_context", metrics.byHousingContext.map((i) => [i.housingContext, i.count] as const)],
+      ["Vulnerabilidade Social", "social_vulnerability", metrics.bySocialVulnerability.map((i) => [i.socialVulnerability, i.count] as const)],
+      ["Cuidador", "caregiver", metrics.byCaregiver.map((i) => [i.caregiver, i.count] as const)],
+      ["Polimedicação", "polypharmacy", metrics.byPolypharmacy.map((i) => [i.polypharmacy, i.count] as const)],
+    ] as const;
+    for (const [sheetName, fieldKey, items] of elderlySheets) {
+      if (items.length === 0) continue;
+      pushWithMetadata({
+        sheetName,
+        headers: ["Categoria", "Consultas"],
+        rows: items.map(([value, count]) => [
+          formatWithOptions(mgfFieldByKey.get(fieldKey), value),
+          count,
         ]),
       });
     }

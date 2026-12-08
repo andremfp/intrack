@@ -101,12 +101,43 @@ describe("parseTypeSpecificKey", () => {
     });
   });
 
+  it("parses SM history field keys that contain underscores", () => {
+    expect(parseTypeSpecificKey("sm_history_n_consultas_vigilancia")).toEqual({
+      typeKey: "sm",
+      sectionKey: "history",
+      fieldKey: "n_consultas_vigilancia",
+    });
+    expect(parseTypeSpecificKey("sm_history_consulta_pre_concepcional")).toEqual({
+      typeKey: "sm",
+      sectionKey: "history",
+      fieldKey: "consulta_pre_concepcional",
+    });
+  });
+
   it("parses a valid SA exams key", () => {
     // "sa" shares the same section structure as "hta" (exams + history)
     expect(parseTypeSpecificKey("sa_exams_creatinina")).toEqual({
       typeKey: "sa",
       sectionKey: "exams",
       fieldKey: "creatinina",
+    });
+  });
+
+  it("parses the HTA Última PAS/PAD keys for each type sharing the card", () => {
+    expect(parseTypeSpecificKey("hta_history_ultima_pas")).toEqual({
+      typeKey: "hta",
+      sectionKey: "history",
+      fieldKey: "ultima_pas",
+    });
+    expect(parseTypeSpecificKey("sa_hta_history_ultima_pad")).toEqual({
+      typeKey: "sa",
+      sectionKey: "hta_history",
+      fieldKey: "ultima_pad",
+    });
+    expect(parseTypeSpecificKey("dm_hta_history_hta_ultima_pas")).toEqual({
+      typeKey: "dm",
+      sectionKey: "hta_history",
+      fieldKey: "hta_ultima_pas",
     });
   });
 });

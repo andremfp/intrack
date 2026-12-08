@@ -224,6 +224,12 @@ export function ConsultationFilters({
       "type",
       "contraceptive",
       "new_contraceptive",
+      "cytology_up_to_date",
+      "functional_dependency",
+      "housing_context",
+      "social_vulnerability",
+      "caregiver",
+      "polypharmacy",
       "smoker",
       "family_type",
       "school_level",
@@ -284,6 +290,7 @@ export function ConsultationFilters({
     "_general",
     "consultation_info",
     "patient_info",
+    "elderly",
     "clinical_history",
     "family_planning",
   ];
@@ -917,6 +924,60 @@ export function ConsultationFilters({
           </div>
         );
 
+      case "cytology_done":
+        if (!config.enabledFields.includes("cytology_done")) return null;
+        return (
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">
+              Realização Citologia
+            </label>
+            <Select
+              value={
+                getFilterValue("cytology_done") === undefined
+                  ? "all"
+                  : getFilterValue("cytology_done")
+                  ? "yes"
+                  : "no"
+              }
+              onValueChange={(value) =>
+                setFilterValue(
+                  "cytology_done",
+                  value === "all" ? undefined : value === "yes"
+                )
+              }
+            >
+              <SelectTrigger className="h-8">
+                <SelectValue placeholder="Todos" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos</SelectItem>
+                <SelectItem value="yes">Sim</SelectItem>
+                <SelectItem value="no">Não</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        );
+
+      case "cytology_up_to_date":
+        if (
+          !config.enabledFields.includes("cytology_up_to_date") ||
+          fieldOptions.cytology_up_to_date.length === 0
+        )
+          return null;
+        return (
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">
+              Citologia Actualizada
+            </label>
+            <ComboboxFilter
+              label="Citologia Actualizada"
+              options={fieldOptions.cytology_up_to_date}
+              value={getFilterValue("cytology_up_to_date") as string | undefined}
+              onChange={(value) => setFilterValue("cytology_up_to_date", value)}
+            />
+          </div>
+        );
+
       case "family_type":
         if (
           !config.enabledFields.includes("family_type") ||
@@ -1084,7 +1145,7 @@ export function ConsultationFilters({
         return (
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">
-              Alcoól
+              Álcool
             </label>
             <Select
               value={
@@ -1146,6 +1207,31 @@ export function ConsultationFilters({
             </Select>
           </div>
         );
+
+      // Idosos ≥ 65 card: one option-list dropdown per field
+      case "functional_dependency":
+      case "housing_context":
+      case "social_vulnerability":
+      case "caregiver":
+      case "polypharmacy": {
+        const options = fieldOptions[fieldKey];
+        if (!config.enabledFields.includes(fieldKey) || !options?.length)
+          return null;
+        const label = MGF_FIELDS.find((f) => f.key === fieldKey)?.label ?? "";
+        return (
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">
+              {label}
+            </label>
+            <ComboboxFilter
+              label={label}
+              options={options}
+              value={getFilterValue(fieldKey) as string | undefined}
+              onChange={(value) => setFilterValue(fieldKey, value)}
+            />
+          </div>
+        );
+      }
 
       default:
         return null;

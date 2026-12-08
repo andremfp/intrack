@@ -18,6 +18,8 @@ import {
   parseBoolean,
   parseDate,
   parseNumber,
+  parseMultiSelectOptions,
+  parseMultiSelectValue,
   parseSelectValue,
   parseTextList,
   parseIcpcCodes,
@@ -32,6 +34,7 @@ import {
   getDefaultSpecialtyDetails,
 } from "@/constants";
 import type { FieldRule, FieldRuleContext, SpecialtyField } from "@/constants";
+import { getNumberRangeError } from "@/utils/number-range";
 import {
   commonFieldByKey,
   mgfFieldByKey,
@@ -113,6 +116,11 @@ function getRuleContext(
           : undefined;
 
   return {
+    age: typeof consultation.age === "number" ? consultation.age : undefined,
+    age_unit:
+      typeof consultation.age_unit === "string"
+        ? consultation.age_unit
+        : undefined,
     location:
       typeof consultation.location === "string"
         ? consultation.location
@@ -218,7 +226,7 @@ export function isRowEmpty(row: ImportRow): boolean {
  * - TEXT_LIST_FIELDS → parseTextList()
  * - type: "boolean" → parseBoolean()
  * - fieldKey: "date" → parseDate()
- * - fieldKey: "process_number" | "age" → parseNumber()
+ * - type: "number" (e.g. process_number, age, imc) → parseNumber()
  * - fieldKey: "specialty_year" → parseNumber() with >= 1 check
  * - type: "select" | "combobox" → parseSelectValue()
  *
@@ -261,8 +269,8 @@ function mapFieldValue(
     return parseDate(rawValue);
   }
 
-  // Handle number fields
-  if (fieldKey === "process_number" || fieldKey === "age") {
+  // Handle number fields (process_number, age, imc, ...)
+  if (field?.type === "number") {
     return parseNumber(rawValue);
   }
 
@@ -274,7 +282,7 @@ function mapFieldValue(
 
   // Handle multi-select fields
   if (field?.type === "multi-select") {
-    return parseTextList(rawValue); // Multi-select stored as array
+    return parseMultiSelectValue(fieldKey, rawValue); // Stored as an array of option values
   }
 
   // Handle select/combobox fields
@@ -311,7 +319,8 @@ function mapFieldValue(
       return String(rawValue).trim() || null;
     }
     if (typeField.type === "multi-select") {
-      return parseTextList(rawValue); // Multi-select stored as array
+      // Labels → option values; unknown items are dropped, as for type-specific selects
+      return parseMultiSelectOptions(typeField.options, rawValue, false);
     }
     if (typeField.type === "text-list") {
       return parseTextList(rawValue);
@@ -905,6 +914,41 @@ function validateSelectFields(
 }
 
 /**
+ * Validates multi-select specialty fields: every item must be an option value.
+ * Parsing already maps labels to values and keeps unknown items as typed.
+ */
+function validateMultiSelectFields(
+  consultation: Partial<ConsultationInsert>,
+  rowIndex: number,
+  specialtyFields: SpecialtyField[],
+): ValidationError[] {
+  const errors: ValidationError[] = [];
+  const ctx = getRuleContext(consultation);
+
+  for (const field of specialtyFields) {
+    if (field.type !== "multi-select" || !field.options?.length) continue;
+    if (!isFieldVisible(field, ctx)) continue;
+
+    const value = getConsultationValue(consultation, field.key);
+    if (!Array.isArray(value)) continue;
+
+    const validValues = new Set(field.options.map((opt) => opt.value));
+    const validOptions = field.options.map((opt) => opt.label).join(", ");
+    for (const item of value) {
+      if (!validValues.has(String(item))) {
+        errors.push({
+          rowIndex,
+          field: field.key,
+          message: `Valor inválido para ${field.label}: "${item}". Valores válidos: ${validOptions}`,
+        });
+      }
+    }
+  }
+
+  return errors;
+}
+
+/**
  * Validates code-search field values (profession, ICPC codes, etc.)
  *
  * Since parsing validates codes strictly (returns null if invalid), we check:
@@ -1036,6 +1080,28 @@ function getTypeSpecificFieldValues(
 }
 
 /**
+ * Collects every visible field of the row (common, specialty and type-specific)
+ * with its mapped value, for validators that apply to any field carrying a
+ * given constraint (`pattern`, `min` / `max`).
+ */
+function getValidatableFieldValues(
+  consultation: Partial<ConsultationInsert>,
+  specialtyFields: SpecialtyField[],
+): { field: SpecialtyField; value: unknown }[] {
+  const ctx = getRuleContext(consultation);
+
+  return [
+    ...[...COMMON_CONSULTATION_FIELDS, ...specialtyFields]
+      .filter((field) => isFieldVisible(field, ctx))
+      .map((field) => ({
+        field,
+        value: getConsultationValue(consultation, field.key),
+      })),
+    ...getTypeSpecificFieldValues(consultation, ctx),
+  ];
+}
+
+/**
  * Validates fixed-format fields (fields declaring a `pattern`)
  *
  * Covers common, specialty and type-specific fields — e.g. "SM - Semanas",
@@ -1048,19 +1114,11 @@ function validatePatternFields(
   specialtyFields: SpecialtyField[],
 ): ValidationError[] {
   const errors: ValidationError[] = [];
-  const ctx = getRuleContext(consultation);
 
-  const candidates = [
-    ...[...COMMON_CONSULTATION_FIELDS, ...specialtyFields]
-      .filter((field) => isFieldVisible(field, ctx))
-      .map((field) => ({
-        field,
-        value: getConsultationValue(consultation, field.key),
-      })),
-    ...getTypeSpecificFieldValues(consultation, ctx),
-  ];
-
-  for (const { field, value } of candidates) {
+  for (const { field, value } of getValidatableFieldValues(
+    consultation,
+    specialtyFields,
+  )) {
     if (!field.pattern) continue;
     if (typeof value !== "string") continue;
 
@@ -1073,6 +1131,30 @@ function validatePatternFields(
       message:
         field.patternMessage ?? `${field.label} tem um formato inválido.`,
     });
+  }
+
+  return errors;
+}
+
+/**
+ * Validates bounded number fields (`min` / `max` / `integer`), e.g. "HTA - Última PAS"
+ * (whole number, 0–230). Empty values are left to the required check.
+ */
+function validateNumberRangeFields(
+  consultation: Partial<ConsultationInsert>,
+  rowIndex: number,
+  specialtyFields: SpecialtyField[],
+): ValidationError[] {
+  const errors: ValidationError[] = [];
+
+  for (const { field, value } of getValidatableFieldValues(
+    consultation,
+    specialtyFields,
+  )) {
+    if (field.type !== "number") continue;
+
+    const message = getNumberRangeError(field, value);
+    if (message) errors.push({ rowIndex, field: field.key, message });
   }
 
   return errors;
@@ -1207,6 +1289,9 @@ export function validateImportRow(
     ),
   );
   errors.push(
+    ...validateMultiSelectFields(consultation, rowIndex, specialtyFields),
+  );
+  errors.push(
     ...validateCodeSearchFields(
       consultation,
       rowIndex,
@@ -1229,6 +1314,9 @@ export function validateImportRow(
     ...validateTextListFields(consultation, rowIndex, specialtyFields),
   );
   errors.push(...validatePatternFields(consultation, rowIndex, specialtyFields));
+  errors.push(
+    ...validateNumberRangeFields(consultation, rowIndex, specialtyFields),
+  );
 
   return errors;
 }

@@ -68,7 +68,24 @@ export type FieldRuleContext = {
   sex?: string;
   type?: string;
   own_list?: boolean;
+  /** Patient age as entered, in `age_unit` units. */
+  age?: number;
+  age_unit?: string;
 };
+
+/** Minimum age, in years, that unlocks the "Idosos ≥ 65" card. */
+export const ELDERLY_MIN_AGE_YEARS = 65;
+
+/**
+ * True when the patient is at least ELDERLY_MIN_AGE_YEARS old. Only ages given
+ * in years count; a missing unit is treated as years (the form's default).
+ */
+export function isElderlyAge(ctx: FieldRuleContext): boolean {
+  const { age, age_unit } = ctx;
+  if (typeof age !== "number" || !Number.isFinite(age)) return false;
+  if (age_unit && age_unit !== "years") return false;
+  return age >= ELDERLY_MIN_AGE_YEARS;
+}
 
 export type FieldRule =
   | "always"
@@ -96,6 +113,16 @@ export interface SpecialtyField {
   pattern?: RegExp;
   /** User-facing message shown when `pattern` does not match. */
   patternMessage?: string;
+  /**
+   * Bounds (inclusive) for "number" fields, enforced on form submit and on
+   * import. Only checked when the value is non-empty.
+   */
+  min?: number;
+  max?: number;
+  /** "number" fields: reject decimals. */
+  integer?: boolean;
+  /** "number" fields: maximum number of decimal places (e.g. 1 for 24.5). */
+  decimals?: number;
   section?: string; // Optional section grouping for UI organization
   mainLocation?: string; // Main location for specialty (used for general metrics tab)
   multiple?: boolean; // For code-search fields: true = multiple selection, false/undefined = single selection
@@ -164,6 +191,7 @@ export const COMMON_CONSULTATION_FIELDS: SpecialtyField[] = [
 // Section labels for MGF fields
 export const MGF_SECTION_LABELS: Record<string, string> = {
   patient_info: "Caracterização do Utente",
+  elderly: "Idosos ≥ 65",
   consultation_info: "Informação da Consulta",
   type_specific: "Exames e Avaliações Específicas",
   clinical_history: "História Clínica",
@@ -389,6 +417,79 @@ export const MGF_FIELDS: SpecialtyField[] = [
       { value: "desconhecida", label: "Desconhecida" },
     ],
   },
+  // Idosos ≥ 65 (shown for patients aged 65+ years in a unidade)
+  {
+    key: "functional_dependency",
+    label: "Grau Dependência Funcional",
+    type: "select",
+    section: "elderly",
+    visibleWhen: (ctx) => ctx.location === "unidade" && isElderlyAge(ctx),
+    options: [
+      { value: "autonomo", label: "Autónomo" },
+      { value: "dep_ligeira", label: "Dependência Ligeira" },
+      { value: "dep_moderada", label: "Dependência Moderada" },
+      { value: "dep_grave", label: "Dependência Grave" },
+      { value: "desconhecido", label: "Desconhecido" },
+    ],
+  },
+  {
+    key: "housing_context",
+    label: "Contexto Habitacional",
+    type: "select",
+    section: "elderly",
+    visibleWhen: (ctx) => ctx.location === "unidade" && isElderlyAge(ctx),
+    options: [
+      { value: "sozinho", label: "Vive Sozinho" },
+      { value: "conjuge", label: "Vive com Cônjuge" },
+      { value: "familiares", label: "Vive com Familiares" },
+      { value: "institucionalizado", label: "Institucionalizado" },
+      { value: "outro", label: "Outro" },
+      { value: "desconhecido", label: "Desconhecido" },
+    ],
+  },
+  {
+    key: "social_vulnerability",
+    label: "Vulnerabilidade Social",
+    type: "multi-select",
+    section: "elderly",
+    visibleWhen: (ctx) => ctx.location === "unidade" && isElderlyAge(ctx),
+    options: [
+      { value: "isolamento", label: "Isolamento" },
+      { value: "insuf_economica", label: "Insuficiência Económica" },
+      { value: "insuf_habitacional", label: "Insuficiência Habitacional" },
+      { value: "insuf_apoio", label: "Insuficiência de Apoio" },
+      { value: "outro", label: "Outro" },
+    ],
+  },
+  {
+    key: "caregiver",
+    label: "Cuidador",
+    type: "select",
+    section: "elderly",
+    visibleWhen: (ctx) => ctx.location === "unidade" && isElderlyAge(ctx),
+    options: [
+      { value: "informal", label: "Informal" },
+      { value: "formal", label: "Formal" },
+      { value: "nao_necessita", label: "Não Necessita" },
+      { value: "necessita_sem", label: "Necessita, mas não tem" },
+      { value: "desconhecido", label: "Desconhecido" },
+    ],
+  },
+  {
+    key: "polypharmacy",
+    label: "Polimedicação",
+    type: "select",
+    section: "elderly",
+    visibleWhen: (ctx) => ctx.location === "unidade" && isElderlyAge(ctx),
+    options: [
+      { value: "nao", label: "Não" },
+      { value: "polimedicacao", label: "Polimedicação (≥ 5 fármacos)" },
+      {
+        value: "hiperpolimedicacao",
+        label: "Hiperpolimedicação (≥ 10 fármacos)",
+      },
+    ],
+  },
   // História Clínica
   {
     key: "smoker",
@@ -417,6 +518,16 @@ export const MGF_FIELDS: SpecialtyField[] = [
     key: "vaccination_plan",
     label: "PNV Cumprido",
     type: "boolean",
+    section: "clinical_history",
+  },
+  // Body mass index (kg/m², no unit shown)
+  {
+    key: "imc",
+    label: "IMC",
+    type: "number",
+    min: 0,
+    max: 50,
+    decimals: 1,
     section: "clinical_history",
   },
   {
@@ -519,6 +630,25 @@ export const MGF_FIELDS: SpecialtyField[] = [
       { value: "nenhum", label: "Nenhum" },
     ],
   },
+  {
+    key: "cytology_done",
+    label: "Realização Citologia",
+    type: "boolean",
+    section: "family_planning",
+    visibleWhen: (ctx) => ctx.location === "unidade" && ctx.sex !== "m",
+  },
+  {
+    key: "cytology_up_to_date",
+    label: "Citologia Actualizada",
+    type: "select",
+    section: "family_planning",
+    visibleWhen: (ctx) => ctx.location === "unidade" && ctx.sex !== "m",
+    options: [
+      { value: "sim", label: "Sim" },
+      { value: "nao", label: "Não" },
+      { value: "N/A", label: "Não Aplicável" },
+    ],
+  },
   // Procedimentos e Notas
   {
     key: "procedure",
@@ -575,6 +705,16 @@ const EXAMS_SECTION: ConstultationTypeSection = {
   ],
 };
 
+// Gestational age as "semanas+dias": 1-42 weeks, 0-6 days.
+// Leading zeros are rejected so the stored value is unambiguous.
+const GESTATIONAL_AGE_PATTERN = /^(?:[1-9]|[1-3]\d|4[0-2])\+[0-6]$/;
+
+const YES_NO_UNKNOWN_OPTIONS = [
+  { value: "sim", label: "Sim" },
+  { value: "nao", label: "Não" },
+  { value: "desconhecido", label: "Desconhecido" },
+];
+
 const HTA_HISTORY_SECTION: ConstultationTypeSection = {
   key: "hta_history",
   label: "Hipertensão Arterial - Historial",
@@ -610,6 +750,23 @@ const HTA_HISTORY_SECTION: ConstultationTypeSection = {
         { value: "microvasculares", label: "Microvasculares" },
         { value: "macrovascular", label: "Macrovasculares" },
       ],
+    },
+    // Blood pressure in mmHg (no unit shown), whole numbers 0–230
+    {
+      key: "ultima_pas",
+      label: "Última PAS",
+      type: "number",
+      min: 0,
+      max: 230,
+      integer: true,
+    },
+    {
+      key: "ultima_pad",
+      label: "Última PAD",
+      type: "number",
+      min: 0,
+      max: 230,
+      integer: true,
     },
   ],
 };
@@ -704,11 +861,48 @@ export const MGF_CONSULTATION_TYPE_SECTIONS: Record<
           label: "Semanas",
           type: "text",
           placeholder: "30+5",
-          // Gestational age as "semanas+dias": 1-42 weeks, 0-6 days.
-          // Leading zeros are rejected so the stored value is unambiguous.
-          pattern: /^(?:[1-9]|[1-3]\d|4[0-2])\+[0-6]$/,
+          pattern: GESTATIONAL_AGE_PATTERN,
           patternMessage:
             "As semanas devem ter o formato semanas+dias, ex: 30+5 (1 a 42 semanas, 0 a 6 dias).",
+        },
+        {
+          key: "ig_primeira_consulta",
+          label: "IG na 1ª Consulta",
+          type: "text",
+          placeholder: "8+3",
+          pattern: GESTATIONAL_AGE_PATTERN,
+          patternMessage:
+            "A IG na 1ª consulta deve ter o formato semanas+dias, ex: 8+3 (1 a 42 semanas, 0 a 6 dias).",
+        },
+        // Number of surveillance visits so far, whole number 0–50 (no unit)
+        {
+          key: "n_consultas_vigilancia",
+          label: "Nº Consultas Vigilância",
+          type: "number",
+          min: 0,
+          max: 50,
+          integer: true,
+        },
+        {
+          key: "gravidez_planeada",
+          label: "Gravidez Planeada",
+          type: "select",
+          options: YES_NO_UNKNOWN_OPTIONS,
+        },
+        {
+          key: "consulta_pre_concepcional",
+          label: "Consulta Pré-Concepcional",
+          type: "select",
+          options: YES_NO_UNKNOWN_OPTIONS,
+        },
+        {
+          key: "alto_risco",
+          label: "Gravidez de Alto Risco",
+          type: "select",
+          options: [
+            { value: "sim", label: "Sim" },
+            { value: "nao", label: "Não" },
+          ],
         },
         {
           key: "plano-vigilancia",
@@ -848,6 +1042,13 @@ export const CONSULTATIONS_ENABLED_FIELDS: FilterFieldType[] = [
   "smoker",
   "contraceptive",
   "new_contraceptive",
+  "cytology_done",
+  "cytology_up_to_date",
+  "functional_dependency",
+  "housing_context",
+  "social_vulnerability",
+  "caregiver",
+  "polypharmacy",
   "family_type",
   "school_level",
   "profession",
@@ -886,6 +1087,13 @@ export const METRICS_CONSULTATIONS_ENABLED_FIELDS: FilterFieldType[] = [
   "smoker",
   "contraceptive",
   "new_contraceptive",
+  "cytology_done",
+  "cytology_up_to_date",
+  "functional_dependency",
+  "housing_context",
+  "social_vulnerability",
+  "caregiver",
+  "polypharmacy",
   "alcohol",
   "drugs",
 ];

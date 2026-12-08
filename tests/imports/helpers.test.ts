@@ -4,8 +4,10 @@ import {
   excelSerialToDate,
   getFieldByKey,
   isRowEmpty,
+  mapImportRowToConsultation,
   parseCsvLine,
 } from "@/imports/helpers";
+import { mapHeaderToKey } from "@/imports/mapping";
 import { EXCEL_EPOCH, MS_PER_DAY } from "@/imports/constants";
 
 // ---------------------------------------------------------------------------
@@ -126,5 +128,213 @@ describe("getFieldByKey", () => {
 
   it("returns undefined for an unknown key", () => {
     expect(getFieldByKey("nonexistent_field")).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// mapImportRowToConsultation — Planeamento Familiar citologia fields
+// ---------------------------------------------------------------------------
+
+describe("mapImportRowToConsultation — citologia", () => {
+  const map = (row: Record<string, string>) =>
+    mapImportRowToConsultation(row, Object.keys(row), "user", "spec", "MGF", 1)
+      .details as Record<string, unknown>;
+
+  it.each([
+    ["Realização Citologia", "cytology_done"],
+    ["Realizacao Citologia", "cytology_done"],
+    ["Citologia Actualizada", "cytology_up_to_date"],
+    ["Citologia Atualizada", "cytology_up_to_date"],
+  ])("maps the %s header to %s", (header, key) => {
+    expect(mapHeaderToKey(header)).toBe(key);
+  });
+
+  it.each([
+    ["Sim", true],
+    ["Não", false],
+  ])("Realização Citologia %s → %s", (raw, expected) => {
+    expect(map({ "Realização Citologia": raw }).cytology_done).toBe(expected);
+  });
+
+  it.each([
+    ["Sim", "sim"],
+    ["Não", "nao"],
+    ["N/A", "N/A"],
+    ["Não Aplicável", "N/A"],
+  ])("Citologia Actualizada %s → %s", (raw, expected) => {
+    expect(map({ "Citologia Actualizada": raw }).cytology_up_to_date).toBe(
+      expected,
+    );
+  });
+
+  it("leaves both unset for empty cells", () => {
+    const details = map({ "Realização Citologia": "", "Citologia Actualizada": "" });
+    expect(details.cytology_done).toBeUndefined();
+    expect(details.cytology_up_to_date).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// mapImportRowToConsultation — MGF number fields beyond process_number/age
+// ---------------------------------------------------------------------------
+
+describe("mapImportRowToConsultation — IMC", () => {
+  const map = (value: string | number) =>
+    mapImportRowToConsultation({ IMC: value }, ["IMC"], "user", "spec", "MGF", 1);
+
+  it("maps the IMC header to the imc field", () => {
+    expect(mapHeaderToKey("IMC")).toBe("imc");
+  });
+
+  it.each([
+    [24.5, 24.5],
+    ["24.5", 24.5],
+    [30, 30],
+  ])("stores %j as the number %s in details", (raw, expected) => {
+    expect((map(raw).details as Record<string, unknown>).imc).toBe(expected);
+  });
+
+  it("leaves imc unset for an empty cell", () => {
+    expect((map("").details as Record<string, unknown>).imc).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// mapImportRowToConsultation — SM surveillance selects
+// ---------------------------------------------------------------------------
+
+describe("mapImportRowToConsultation — SM surveillance selects", () => {
+  const history = (row: Record<string, string>) => {
+    const details = mapImportRowToConsultation(
+      row,
+      Object.keys(row),
+      "user",
+      "spec",
+      "MGF",
+      1,
+    ).details as { sm?: { history?: Record<string, unknown> } };
+    return details.sm?.history ?? {};
+  };
+
+  it.each([
+    ["Sim", "sim"],
+    ["Não", "nao"],
+    ["nao", "nao"],
+    ["Desconhecido", "desconhecido"],
+  ])("maps Gravidez Planeada %s to %s", (raw, expected) => {
+    expect(history({ "SM - Gravidez Planeada": raw }).gravidez_planeada).toBe(
+      expected,
+    );
+  });
+
+  it("maps Consulta Pré-Concepcional by label", () => {
+    expect(
+      history({ "SM - Consulta Pré-Concepcional": "Desconhecido" })
+        .consulta_pre_concepcional,
+    ).toBe("desconhecido");
+  });
+
+  it("ignores 'Desconhecido' for Gravidez de Alto Risco (Sim/Não only)", () => {
+    expect(
+      history({ "SM - Gravidez de Alto Risco": "Desconhecido" }).alto_risco,
+    ).toBeUndefined();
+    expect(
+      history({ "SM - Gravidez de Alto Risco": "Sim" }).alto_risco,
+    ).toBe("sim");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// mapImportRowToConsultation — Idosos ≥ 65 fields
+// ---------------------------------------------------------------------------
+
+describe("mapImportRowToConsultation — Idosos ≥ 65", () => {
+  const map = (row: Record<string, string>) =>
+    mapImportRowToConsultation(row, Object.keys(row), "user", "spec", "MGF", 1)
+      .details as Record<string, unknown>;
+
+  it.each([
+    ["Grau Dependência Funcional", "Dependência Moderada", "functional_dependency", "dep_moderada"],
+    ["Contexto Habitacional", "Vive com Familiares", "housing_context", "familiares"],
+    ["Cuidador", "Necessita, mas não tem", "caregiver", "necessita_sem"],
+    ["Polimedicação", "Polimedicação (≥ 5 fármacos)", "polypharmacy", "polimedicacao"],
+    ["Polimedicação", "Não", "polypharmacy", "nao"],
+  ])("%s: %s → %s=%s", (header, raw, key, expected) => {
+    expect(map({ [header]: raw })[key]).toBe(expected);
+  });
+
+  it("also accepts the stored option value and unaccented headers", () => {
+    expect(map({ "Grau Dependencia Funcional": "autonomo" }).functional_dependency).toBe(
+      "autonomo",
+    );
+  });
+
+  it("maps Vulnerabilidade Social labels to option values", () => {
+    expect(
+      map({ "Vulnerabilidade Social": "Isolamento; Insuficiência de Apoio" })
+        .social_vulnerability,
+    ).toEqual(["isolamento", "insuf_apoio"]);
+  });
+
+  it("keeps an unrecognised Vulnerabilidade Social item as typed so validation can flag it", () => {
+    expect(
+      map({ "Vulnerabilidade Social": "Isolamento; Banana" }).social_vulnerability,
+    ).toEqual(["isolamento", "Banana"]);
+  });
+
+  it("leaves all five unset for empty cells", () => {
+    const details = map({
+      "Grau Dependência Funcional": "",
+      "Contexto Habitacional": "",
+      "Vulnerabilidade Social": "",
+      Cuidador: "",
+      Polimedicação: "",
+    });
+    for (const key of [
+      "functional_dependency",
+      "housing_context",
+      "social_vulnerability",
+      "caregiver",
+      "polypharmacy",
+    ]) {
+      expect(details[key]).toBeUndefined();
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// mapImportRowToConsultation — type-specific multi-selects (HTA / DM / SA history)
+// ---------------------------------------------------------------------------
+
+describe("mapImportRowToConsultation — type-specific multi-selects", () => {
+  const map = (row: Record<string, string>) =>
+    mapImportRowToConsultation(row, Object.keys(row), "user", "spec", "MGF", 1)
+      .details as Record<string, Record<string, Record<string, unknown>>>;
+
+  it("maps HTA Medicamentos labels to option values", () => {
+    expect(
+      map({ "HTA - Medicamentos": "IECA; Diuréticos de Ansa" }).hta.history
+        .medicamentos,
+    ).toEqual(["ieca", "diur_ansa"]);
+  });
+
+  it("maps DM Complicações labels, accented or not", () => {
+    expect(
+      map({ "DM - Complicacoes": "Microvasculares; Macrovasculares" }).dm
+        .history.complicacoes,
+    ).toEqual(["microvasculares", "macrovascular"]);
+  });
+
+  it("accepts values already stored as option values", () => {
+    expect(
+      map({ "HTA - Medicamentos": "ieca" }).hta.history.medicamentos,
+    ).toEqual(["ieca"]);
+  });
+
+  it("drops items that match no option, like type-specific selects do", () => {
+    expect(
+      map({ "HTA - Medicamentos": "IECA; Banana" }).hta.history
+        .medicamentos,
+    ).toEqual(["ieca"]);
   });
 });

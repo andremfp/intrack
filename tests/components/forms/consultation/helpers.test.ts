@@ -1,10 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  buildFieldRuleContext,
+  clearHiddenFieldValues,
   validateForm,
   getFieldsThatWouldBeCleared,
 } from "@/components/forms/consultation/helpers";
 import type { FormValues } from "@/hooks/consultations/types";
-import type { SpecialtyField } from "@/constants";
+import {
+  ELDERLY_MIN_AGE_YEARS,
+  MGF_FIELDS,
+  MGF_CONSULTATION_TYPE_SECTIONS,
+  isElderlyAge,
+  type FieldRuleContext,
+  type SpecialtyField,
+} from "@/constants";
 
 // ---------------------------------------------------------------------------
 // Mock toasts to prevent side-effects in tests
@@ -200,6 +209,198 @@ describe("validateForm — semanas", () => {
 });
 
 // ---------------------------------------------------------------------------
+// validateForm — number range fields (min / max / integer)
+//
+// The HTA history card (Última PAS / Última PAD) is shared by HTA, SA and DM;
+// DM prefixes its field keys with "hta_".
+// ---------------------------------------------------------------------------
+
+describe("validateForm — number range fields", () => {
+  const cases = [
+    { type: "HTA", pas: "ultima_pas", pad: "ultima_pad" },
+    { type: "SA", pas: "ultima_pas", pad: "ultima_pad" },
+    { type: "DM", pas: "hta_ultima_pas", pad: "hta_ultima_pad" },
+  ];
+
+  describe.each(cases)("$type consultation", ({ type, pas, pad }) => {
+    const build = (key: string, value: string) =>
+      makeFormValues({ location: "unidade", type, [key]: value });
+
+    it.each(["0", "120", "230"])("accepts %s", (value) => {
+      expect(validateForm(build(pas, value), [], "some-id")).toBeNull();
+      expect(validateForm(build(pad, value), [], "some-id")).toBeNull();
+    });
+
+    it.each([
+      ["-1", "below the minimum"],
+      ["231", "above the maximum"],
+      ["120.5", "not a whole number"],
+    ])("rejects %s (%s)", (value) => {
+      expect(validateForm(build(pas, value), [], "some-id")).toEqual(
+        expect.objectContaining({
+          key: pas,
+          message: expect.stringMatching(/inteiro entre 0 e 230/),
+        }),
+      );
+      expect(validateForm(build(pad, value), [], "some-id")).toEqual(
+        expect.objectContaining({ key: pad }),
+      );
+    });
+
+    it("accepts an empty value — the field is optional", () => {
+      expect(validateForm(build(pas, ""), [], "some-id")).toBeNull();
+    });
+  });
+
+  it("skips the check when the card is hidden for the consultation type", () => {
+    const formValues = makeFormValues({
+      location: "unidade",
+      type: "PF",
+      ultima_pas: "999",
+    });
+    expect(validateForm(formValues, [], "some-id")).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// validateForm — IMC (História Clínica): 0–50, at most 1 decimal place
+// ---------------------------------------------------------------------------
+
+describe("validateForm — IMC", () => {
+  // Only the real IMC definition, so unrelated required MGF fields don't interfere
+  const imcFields = MGF_FIELDS.filter((f) => f.key === "imc");
+  const build = (imc: string) =>
+    makeFormValues({ location: "unidade", type: "PF", imc });
+
+  it.each(["0", "24", "24.5", "50"])("accepts %s", (value) => {
+    expect(validateForm(build(value), imcFields, "some-id")).toBeNull();
+  });
+
+  it.each(["24.55", "51", "-1"])("rejects %s", (value) => {
+    expect(validateForm(build(value), imcFields, "some-id")).toEqual(
+      expect.objectContaining({
+        key: "imc",
+        message: "O campo IMC deve ser um número com até 1 casa decimal entre 0 e 50.",
+      }),
+    );
+  });
+
+  it("accepts an empty value — the field is optional", () => {
+    expect(validateForm(build(""), imcFields, "some-id")).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// validateForm — Saúde Materna surveillance fields
+// ---------------------------------------------------------------------------
+
+describe("validateForm — SM surveillance fields", () => {
+  const build = (key: string, value: string) =>
+    makeFormValues({
+      location: "unidade",
+      sex: "f",
+      type: "SM",
+      trimestre: "1t",
+      [key]: value,
+    });
+
+  describe("ig_primeira_consulta (semanas+dias)", () => {
+    it.each(["1+0", "8+3", "42+6"])("accepts %s", (value) => {
+      expect(
+        validateForm(build("ig_primeira_consulta", value), [], "some-id"),
+      ).toBeNull();
+    });
+
+    it.each(["0+0", "43+0", "8+7", "08+3", "8x3", "8"])(
+      "rejects %s",
+      (value) => {
+        expect(
+          validateForm(build("ig_primeira_consulta", value), [], "some-id"),
+        ).toEqual(
+          expect.objectContaining({
+            key: "ig_primeira_consulta",
+            message: expect.stringMatching(/IG na 1ª consulta/i),
+          }),
+        );
+      },
+    );
+
+    it("accepts an empty value — the field is optional", () => {
+      expect(
+        validateForm(build("ig_primeira_consulta", ""), [], "some-id"),
+      ).toBeNull();
+    });
+  });
+
+  describe("n_consultas_vigilancia (whole number 0–50)", () => {
+    it.each(["0", "6", "50"])("accepts %s", (value) => {
+      expect(
+        validateForm(build("n_consultas_vigilancia", value), [], "some-id"),
+      ).toBeNull();
+    });
+
+    it.each(["-1", "51", "2.5"])("rejects %s", (value) => {
+      expect(
+        validateForm(build("n_consultas_vigilancia", value), [], "some-id"),
+      ).toEqual(
+        expect.objectContaining({
+          key: "n_consultas_vigilancia",
+          message: expect.stringMatching(/inteiro entre 0 e 50/),
+        }),
+      );
+    });
+
+    it("accepts an empty value — the field is optional", () => {
+      expect(
+        validateForm(build("n_consultas_vigilancia", ""), [], "some-id"),
+      ).toBeNull();
+    });
+  });
+
+  it("skips the checks when the card is hidden (sex = m)", () => {
+    const formValues = makeFormValues({
+      location: "unidade",
+      sex: "m",
+      type: "SM",
+      ig_primeira_consulta: "8x3",
+      n_consultas_vigilancia: "99",
+    });
+    expect(validateForm(formValues, [], "some-id")).toBeNull();
+  });
+});
+
+describe("MGF SM history card — select fields", () => {
+  const smFields = () => {
+    const section = MGF_CONSULTATION_TYPE_SECTIONS.sm.find(
+      (s) => s.key === "history",
+    );
+    return section?.fields ?? [];
+  };
+  const optionValues = (key: string) =>
+    smFields()
+      .find((f) => f.key === key)
+      ?.options?.map((o) => o.value);
+
+  it.each(["gravidez_planeada", "consulta_pre_concepcional"])(
+    "%s offers sim / nao / desconhecido",
+    (key) => {
+      expect(optionValues(key)).toEqual(["sim", "nao", "desconhecido"]);
+    },
+  );
+
+  it("alto_risco offers sim / nao only", () => {
+    expect(optionValues("alto_risco")).toEqual(["sim", "nao"]);
+  });
+
+  it("keeps the new fields optional (only Trimestre is required)", () => {
+    const required = smFields()
+      .filter((f) => f.requiredWhen)
+      .map((f) => f.key);
+    expect(required).toEqual(["trimestre"]);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // getFieldsThatWouldBeCleared
 // ---------------------------------------------------------------------------
 
@@ -364,5 +565,205 @@ describe("getFieldsThatWouldBeCleared", () => {
     };
     const result = getFieldsThatWouldBeCleared(formValues, []);
     expect(result.sections.some((s) => s.fields.some((f) => f.key === "trimestre"))).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Planeamento Familiar — citologia fields
+// ---------------------------------------------------------------------------
+
+describe("Planeamento Familiar — citologia fields", () => {
+  const field = (key: string) => MGF_FIELDS.find((f) => f.key === key);
+  const visible = (key: string, ctx: FieldRuleContext) =>
+    (field(key)?.visibleWhen as (c: FieldRuleContext) => boolean)(ctx);
+
+  it("Realização Citologia is an optional Sim/Não dropdown in the card", () => {
+    expect(field("cytology_done")).toMatchObject({
+      label: "Realização Citologia",
+      type: "boolean",
+      section: "family_planning",
+    });
+    expect(field("cytology_done")?.requiredWhen).toBeUndefined();
+  });
+
+  it("Citologia Actualizada is an optional Sim/Não/N/A select in the card", () => {
+    const f = field("cytology_up_to_date");
+    expect(f).toMatchObject({
+      label: "Citologia Actualizada",
+      type: "select",
+      section: "family_planning",
+    });
+    expect(f?.requiredWhen).toBeUndefined();
+    expect(f?.options?.map((o) => o.value)).toEqual(["sim", "nao", "N/A"]);
+  });
+
+  it.each(["cytology_done", "cytology_up_to_date"])(
+    "%s follows the contraceptive visibility rule (unidade, not male)",
+    (key) => {
+      expect(visible(key, { location: "unidade", sex: "f" })).toBe(true);
+      expect(visible(key, { location: "unidade", sex: "m" })).toBe(false);
+      expect(visible(key, { location: "domicilio", sex: "f" })).toBe(false);
+    }
+  );
+});
+
+// ---------------------------------------------------------------------------
+// Idosos >= 65 — age-driven card
+// ---------------------------------------------------------------------------
+
+describe("buildFieldRuleContext — age", () => {
+  it("parses the age string into a number", () => {
+    expect(buildFieldRuleContext({ age: "70" }).age).toBe(70);
+  });
+
+  it.each(["", "abc", undefined])("leaves a non-numeric age (%s) undefined", (age) => {
+    expect(buildFieldRuleContext({ age } as FormValues).age).toBeUndefined();
+  });
+
+  it("passes the age unit through and defaults an empty one to years", () => {
+    expect(buildFieldRuleContext({ age_unit: "months" }).age_unit).toBe("months");
+    expect(buildFieldRuleContext({ age_unit: "" }).age_unit).toBe("years");
+    expect(buildFieldRuleContext({}).age_unit).toBe("years");
+  });
+});
+
+describe("isElderlyAge", () => {
+  it("uses 65 as the threshold", () => {
+    expect(ELDERLY_MIN_AGE_YEARS).toBe(65);
+  });
+
+  it("is false below the threshold and true from it", () => {
+    expect(isElderlyAge({ age: 64, age_unit: "years" })).toBe(false);
+    expect(isElderlyAge({ age: 65, age_unit: "years" })).toBe(true);
+    expect(isElderlyAge({ age: 101, age_unit: "years" })).toBe(true);
+  });
+
+  it("only counts years", () => {
+    expect(isElderlyAge({ age: 780, age_unit: "months" })).toBe(false);
+    expect(isElderlyAge({ age: 70, age_unit: "days" })).toBe(false);
+  });
+
+  it("treats a missing unit as years and a missing age as not elderly", () => {
+    expect(isElderlyAge({ age: 70 })).toBe(true);
+    expect(isElderlyAge({ age_unit: "years" })).toBe(false);
+    expect(isElderlyAge({})).toBe(false);
+  });
+});
+
+describe("Idosos >= 65 card fields", () => {
+  const KEYS = [
+    "functional_dependency",
+    "housing_context",
+    "social_vulnerability",
+    "caregiver",
+    "polypharmacy",
+  ];
+  const field = (key: string) => MGF_FIELDS.find((f) => f.key === key);
+  const visible = (key: string, ctx: FieldRuleContext) =>
+    (field(key)?.visibleWhen as (c: FieldRuleContext) => boolean)(ctx);
+  const values = (key: string) => field(key)?.options?.map((o) => o.value);
+
+  it("are all optional and live in the elderly card", () => {
+    for (const key of KEYS) {
+      expect(field(key)?.section).toBe("elderly");
+      expect(field(key)?.requiredWhen).toBeUndefined();
+    }
+  });
+
+  it("have the expected labels and types", () => {
+    expect(
+      KEYS.map((k) => [field(k)?.label, field(k)?.type]),
+    ).toEqual([
+      ["Grau Dependência Funcional", "select"],
+      ["Contexto Habitacional", "select"],
+      ["Vulnerabilidade Social", "multi-select"],
+      ["Cuidador", "select"],
+      ["Polimedicação", "select"],
+    ]);
+  });
+
+  it("have the expected options", () => {
+    expect(values("functional_dependency")).toEqual([
+      "autonomo", "dep_ligeira", "dep_moderada", "dep_grave", "desconhecido",
+    ]);
+    expect(values("housing_context")).toEqual([
+      "sozinho", "conjuge", "familiares", "institucionalizado", "outro", "desconhecido",
+    ]);
+    expect(values("social_vulnerability")).toEqual([
+      "isolamento", "insuf_economica", "insuf_habitacional", "insuf_apoio", "outro",
+    ]);
+    expect(values("caregiver")).toEqual([
+      "informal", "formal", "nao_necessita", "necessita_sem", "desconhecido",
+    ]);
+    expect(values("polypharmacy")).toEqual(["nao", "polimedicacao", "hiperpolimedicacao"]);
+    expect(
+      field("polypharmacy")?.options?.map((o) => o.label).slice(1),
+    ).toEqual(["Polimedicação (≥ 5 fármacos)", "Hiperpolimedicação (≥ 10 fármacos)"]);
+  });
+
+  it.each(KEYS)("%s is visible only in a unidade for 65+ years", (key) => {
+    const base = { location: "unidade", age_unit: "years" };
+    expect(visible(key, { ...base, age: 65 })).toBe(true);
+    expect(visible(key, { ...base, age: 64 })).toBe(false);
+    expect(visible(key, { ...base, age: undefined })).toBe(false);
+    expect(visible(key, { ...base, location: "urgência", age: 80 })).toBe(false);
+    expect(visible(key, { location: "unidade", age: 780, age_unit: "months" })).toBe(false);
+  });
+});
+
+describe("clearHiddenFieldValues", () => {
+  const elderly = {
+    functional_dependency: "dep_ligeira",
+    social_vulnerability: ["isolamento"],
+  };
+
+  it("clears the card when the age drops below 65", () => {
+    const result = clearHiddenFieldValues(
+      makeFormValues({ location: "unidade", age: "50", ...elderly }),
+      MGF_FIELDS,
+    );
+    expect(result.functional_dependency).toBe("");
+    expect(result.social_vulnerability).toEqual([]);
+  });
+
+  it("keeps the card when the age is 65 or more", () => {
+    const result = clearHiddenFieldValues(
+      makeFormValues({ location: "unidade", age: "70", ...elderly }),
+      MGF_FIELDS,
+    );
+    expect(result.functional_dependency).toBe("dep_ligeira");
+    expect(result.social_vulnerability).toEqual(["isolamento"]);
+  });
+
+  it("clears other hidden fields too (Contraceptivo when sex = m)", () => {
+    const result = clearHiddenFieldValues(
+      makeFormValues({ location: "unidade", sex: "m", contraceptive: "coc" }),
+      MGF_FIELDS,
+    );
+    expect(result.contraceptive).toBe("");
+  });
+
+  it("does not mutate its input", () => {
+    const input = makeFormValues({ location: "unidade", age: "50", ...elderly });
+    clearHiddenFieldValues(input, MGF_FIELDS);
+    expect(input.functional_dependency).toBe("dep_ligeira");
+  });
+
+  it("clears the fields of a type-specific section that is hidden (SM, sex = m)", () => {
+    const result = clearHiddenFieldValues(
+      makeFormValues({ location: "unidade", type: "SM", sex: "m", semanas: "30x5" }),
+      MGF_FIELDS,
+    );
+    expect(result.semanas).toBe("");
+  });
+});
+
+describe("getFieldsThatWouldBeCleared — elderly card", () => {
+  it("warns when lowering the age would discard filled elderly fields", () => {
+    const result = getFieldsThatWouldBeCleared(
+      makeFormValues({ location: "unidade", age: "50", caregiver: "formal" }),
+      MGF_FIELDS,
+    );
+    expect(result.fields.map((f) => f.key)).toContain("caregiver");
   });
 });

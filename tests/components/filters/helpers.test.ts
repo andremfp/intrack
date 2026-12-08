@@ -109,6 +109,37 @@ describe("createFilterSetters", () => {
     expect(setFilter).toHaveBeenCalledWith("vaccination_plan", undefined);
   });
 
+  it("cytology_done is a boolean field", () => {
+    const setFilter = vi.fn();
+    const result = createFilterSetters({ setFilter, fields: ["cytology_done"] })!;
+    result["cytology_done"](false);
+    expect(setFilter).toHaveBeenCalledWith("cytology_done", false);
+    result["cytology_done"](null);
+    expect(setFilter).toHaveBeenCalledWith("cytology_done", undefined);
+  });
+
+  it("cytology_up_to_date is a string field", () => {
+    const setFilter = vi.fn();
+    const result = createFilterSetters({ setFilter, fields: ["cytology_up_to_date"] })!;
+    result["cytology_up_to_date"]("N/A");
+    expect(setFilter).toHaveBeenCalledWith("cytology_up_to_date", "N/A");
+  });
+
+  it.each([
+    "functional_dependency",
+    "housing_context",
+    "social_vulnerability",
+    "caregiver",
+    "polypharmacy",
+  ] as const)("%s is a string field", (key) => {
+    const setFilter = vi.fn();
+    const result = createFilterSetters({ setFilter, fields: [key] })!;
+    result[key]("x");
+    expect(setFilter).toHaveBeenCalledWith(key, "x");
+    result[key]("");
+    expect(setFilter).toHaveBeenCalledWith(key, undefined);
+  });
+
   it("string fields coerce value to string", () => {
     const setFilter = vi.fn();
     const result = createFilterSetters({ setFilter, fields: ["sex"] })!;
@@ -370,6 +401,31 @@ describe("generatePrettyFilterLabel", () => {
 
     it("false → 'Presencial: Não'", () => {
       expect(generatePrettyFilterLabel("presential", false)).toBe("Presencial: Não");
+    });
+  });
+
+  describe("citologia", () => {
+    it("cytology_done → 'Realização Citologia: Sim/Não'", () => {
+      expect(generatePrettyFilterLabel("cytology_done", true)).toBe("Realização Citologia: Sim");
+      expect(generatePrettyFilterLabel("cytology_done", false)).toBe("Realização Citologia: Não");
+    });
+
+    it("cytology_up_to_date → option label", () => {
+      expect(generatePrettyFilterLabel("cytology_up_to_date", "N/A")).toBe(
+        "Citologia Actualizada: Não Aplicável"
+      );
+    });
+  });
+
+  describe("Idosos ≥ 65", () => {
+    it.each([
+      ["functional_dependency", "dep_grave", "Grau Dependência Funcional: Dependência Grave"],
+      ["housing_context", "conjuge", "Contexto Habitacional: Vive com Cônjuge"],
+      ["social_vulnerability", "insuf_apoio", "Vulnerabilidade Social: Insuficiência de Apoio"],
+      ["caregiver", "necessita_sem", "Cuidador: Necessita, mas não tem"],
+      ["polypharmacy", "hiperpolimedicacao", "Polimedicação: Hiperpolimedicação (≥ 10 fármacos)"],
+    ])("%s → option label", (key, value, expected) => {
+      expect(generatePrettyFilterLabel(key, value)).toBe(expected);
     });
   });
 

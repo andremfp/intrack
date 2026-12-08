@@ -5,6 +5,15 @@ import type {
 } from "@/lib/api/consultations";
 import type { Specialty } from "@/lib/api/specialties";
 import { normalizeToISODate } from "@/utils/utils";
+import { generatePrettyFilterLabel } from "@/components/filters/helpers";
+
+const ELDERLY_FILTER_KEYS = [
+  "functional_dependency",
+  "housing_context",
+  "social_vulnerability",
+  "caregiver",
+  "polypharmacy",
+] as const;
 
 /**
  * Gets a field value from a consultation object.
@@ -83,6 +92,19 @@ export function buildFiltersSummary(
   }
   if (currentFilters.new_contraceptive) {
     parts.push(`Novo Contraceptivo: ${currentFilters.new_contraceptive}`);
+  }
+  if (currentFilters.cytology_done !== undefined) {
+    parts.push(
+      `Realização Citologia: ${currentFilters.cytology_done ? "Sim" : "Não"}`
+    );
+  }
+  if (currentFilters.cytology_up_to_date) {
+    parts.push(`Citologia Actualizada: ${currentFilters.cytology_up_to_date}`);
+  }
+  // Idosos ≥ 65 card: shown with the field and option labels
+  for (const key of ELDERLY_FILTER_KEYS) {
+    const label = generatePrettyFilterLabel(key, currentFilters[key]);
+    if (label) parts.push(label);
   }
 
   return parts.length > 0 ? parts.join(" | ") : "Nenhum filtro aplicado";

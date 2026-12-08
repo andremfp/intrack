@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  getBooleanLabel,
   getMetricsImplicitFilters,
   getSexLabel,
   mapEnabledFieldsToDataFields,
 } from "@/components/metrics/helpers";
 import {
+  CONSULTATIONS_ENABLED_FIELDS,
   METRICS_CONSULTATIONS_ENABLED_FIELDS,
   METRICS_GENERAL_ENABLED_FIELDS,
 } from "@/constants";
@@ -64,10 +66,17 @@ describe("mapEnabledFieldsToDataFields", () => {
       "smoker",
       "contraceptive",
       "new_contraceptive",
+      "cytology_done",
+      "cytology_up_to_date",
       "family_type",
       "school_level",
       "profession",
       "vaccination_plan",
+      "functional_dependency",
+      "housing_context",
+      "social_vulnerability",
+      "caregiver",
+      "polypharmacy",
     ] as const;
 
     for (const field of singleFields) {
@@ -104,6 +113,23 @@ describe("getMetricsImplicitFilters", () => {
   });
 });
 
+describe("Idosos ≥ 65 filters are enabled in the table and the Unidade metrics tab", () => {
+  const ELDERLY = [
+    "functional_dependency",
+    "housing_context",
+    "social_vulnerability",
+    "caregiver",
+    "polypharmacy",
+  ];
+
+  it.each([
+    ["table", CONSULTATIONS_ENABLED_FIELDS],
+    ["Unidade metrics", METRICS_CONSULTATIONS_ENABLED_FIELDS],
+  ])("%s", (_name, fields) => {
+    for (const key of ELDERLY) expect(fields).toContain(key);
+  });
+});
+
 describe("metrics tab filter fields", () => {
   it.each([
     ["Geral", METRICS_GENERAL_ENABLED_FIELDS],
@@ -111,5 +137,20 @@ describe("metrics tab filter fields", () => {
   ])("%s does not expose location or internship filters", (_name, fields) => {
     expect(fields).not.toContain("location");
     expect(fields).not.toContain("internship");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// getBooleanLabel
+// ---------------------------------------------------------------------------
+
+describe("getBooleanLabel", () => {
+  // Boolean metrics are keyed "true"/"false" by the metrics API.
+  it('maps "true" to "Sim"', () => {
+    expect(getBooleanLabel("true")).toBe("Sim");
+  });
+
+  it('maps "false" to "Não"', () => {
+    expect(getBooleanLabel("false")).toBe("Não");
   });
 });
