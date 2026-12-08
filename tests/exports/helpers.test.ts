@@ -294,6 +294,27 @@ describe("mapConsultationsToExportTable — HTA history PAS/PAD columns", () => 
   });
 });
 
+describe("mapConsultationsToExportTable — IMC column", () => {
+  it("exports the IMC as a number under the IMC header", () => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ details: { imc: 24.5 } }),
+    ]);
+    expect(rows[0][headers.indexOf("IMC")]).toBe(24.5);
+  });
+
+  it("exports null when IMC is not filled", () => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ details: {} }),
+    ]);
+    expect(headers).toContain("IMC");
+    expect(rows[0][headers.indexOf("IMC")]).toBeNull();
+  });
+
+  it("re-imports: the IMC header maps back to the imc key", () => {
+    expect(mapHeaderToKey("IMC")).toBe("imc");
+  });
+});
+
 describe("export headers ↔ import mapping", () => {
   // Every DM/HTA/SA export column must be re-importable: its header maps to a
   // key that resolves to a real section field of the same type. (SM is left

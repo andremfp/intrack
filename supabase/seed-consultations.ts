@@ -188,6 +188,10 @@ function unitDetails(rng: Rng, type: string, sex: string, age: number, ageUnit: 
     problems: codes(rng, 1, 2),
     diagnosis: codes(rng, 1, 2),
   };
+  // Adult BMI, 1 decimal, filled on ~70% of rows
+  if (ageUnit === "years" && age >= 18 && chance(rng, 0.7)) {
+    details.imc = Math.round((18.5 + rng() * 21.5) * 10) / 10;
+  }
   if (!ownList) details.other_list = `Lista ${int(rng, 2, 6)}`;
   if (chance(rng, 0.3)) details.new_diagnosis = codes(rng, 1, 1);
   if (chance(rng, 0.2)) {

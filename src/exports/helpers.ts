@@ -306,6 +306,12 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
     formatter: (value) => formatBoolean(value),
   },
   {
+    key: "imc",
+    header: "IMC",
+    source: "details",
+    formatter: (value) => formatNumberCell(value),
+  },
+  {
     key: "type",
     header: "Tipologia",
     source: "column",

@@ -219,7 +219,7 @@ export function isRowEmpty(row: ImportRow): boolean {
  * - TEXT_LIST_FIELDS → parseTextList()
  * - type: "boolean" → parseBoolean()
  * - fieldKey: "date" → parseDate()
- * - fieldKey: "process_number" | "age" → parseNumber()
+ * - type: "number" (e.g. process_number, age, imc) → parseNumber()
  * - fieldKey: "specialty_year" → parseNumber() with >= 1 check
  * - type: "select" | "combobox" → parseSelectValue()
  *
@@ -262,8 +262,8 @@ function mapFieldValue(
     return parseDate(rawValue);
   }
 
-  // Handle number fields
-  if (fieldKey === "process_number" || fieldKey === "age") {
+  // Handle number fields (process_number, age, imc, ...)
+  if (field?.type === "number") {
     return parseNumber(rawValue);
   }
 
