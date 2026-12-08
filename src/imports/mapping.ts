@@ -10,7 +10,7 @@
  */
 
 import { getICPC2Codes } from "@/constants";
-import type { ReferrenceEntry } from "@/constants";
+import type { ReferrenceEntry, SpecialtyField } from "@/constants";
 import { PROFESSIONS } from "@/professions";
 import type { ValidationError } from "./types";
 import type { ConsultationInsert } from "@/lib/api/consultations";
@@ -103,6 +103,96 @@ export function parseBoolean(value: unknown): boolean | null {
 }
 
 /**
+ * Resolves typed text to an option value: exact label, exact value, then the
+ * same two ignoring accents, then partial label matches. Returns null when
+ * nothing matches.
+ */
+function matchOptionValue(
+  options: NonNullable<SpecialtyField["options"]>,
+  str: string
+): string | null {
+  const normalize = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase()
+      .trim();
+
+  const lowerStr = str.toLowerCase();
+  const normalizedStr = normalize(str);
+
+  // Try exact match on label (case-insensitive)
+  const exactMatch = options.find(
+    (opt) => opt.label?.toLowerCase() === lowerStr
+  );
+  if (exactMatch?.value) return exactMatch.value;
+
+  // Try value match (case-insensitive)
+  const valueMatch = options.find(
+    (opt) => opt.value?.toLowerCase() === lowerStr
+  );
+  if (valueMatch?.value) return valueMatch.value;
+
+  // Try diacritic-insensitive match on label/value (e.g. "urgencia" vs "urgência")
+  const normalizedLabelMatch = options.find(
+    (opt) => opt.label && normalize(opt.label) === normalizedStr
+  );
+  if (normalizedLabelMatch?.value) return normalizedLabelMatch.value;
+
+  const normalizedValueMatch = options.find(
+    (opt) => opt.value && normalize(opt.value) === normalizedStr
+  );
+  if (normalizedValueMatch?.value) return normalizedValueMatch.value;
+
+  // Try partial match on label
+  const partialMatch = options.find((opt) =>
+    opt.label?.toLowerCase().includes(lowerStr)
+  );
+  if (partialMatch?.value) return partialMatch.value;
+
+  // Try partial match diacritic-insensitive
+  const normalizedPartialMatch = options.find(
+    (opt) => opt.label && normalize(opt.label).includes(normalizedStr)
+  );
+  if (normalizedPartialMatch?.value) return normalizedPartialMatch.value;
+
+  return null;
+}
+
+/**
+ * Parses a multi-select cell ("A; B") into option values.
+ *
+ * Items that match no option are kept as typed when `keepUnknown` is set (so
+ * validation can report them) and dropped otherwise.
+ *
+ * Returns: string[] | null (null if nothing is left)
+ */
+export function parseMultiSelectOptions(
+  options: SpecialtyField["options"],
+  value: unknown,
+  keepUnknown: boolean
+): string[] | null {
+  const items = parseTextList(value);
+  if (!items) return null;
+  if (!options) return items;
+
+  const mapped = items.flatMap((item) => {
+    const match = matchOptionValue(options, item);
+    if (match !== null) return [match];
+    return keepUnknown ? [item] : [];
+  });
+  return mapped.length > 0 ? mapped : null;
+}
+
+/** Multi-select cell of a top-level specialty field; unknown items are kept. */
+export function parseMultiSelectValue(
+  fieldKey: string,
+  value: unknown
+): string[] | null {
+  return parseMultiSelectOptions(getFieldByKey(fieldKey)?.options, value, true);
+}
+
+/**
  * Parses a select/combobox field value from label to option value
  *
  * Matching strategy (in order):
@@ -130,58 +220,13 @@ export function parseSelectValue(
     return str; // No options defined, return value as-is
   }
 
-  const normalize = (s: string) =>
-    s
-      .normalize("NFD")
-      .replace(/\p{Diacritic}/gu, "")
-      .toLowerCase()
-      .trim();
-
   // Special handling for age_unit: support single-letter abbreviations
   if (fieldKey === "age_unit" && str.length === 1) {
     const abbreviation = AGE_UNIT_ABBREVIATIONS[str.toUpperCase()];
     if (abbreviation) return abbreviation;
   }
 
-  const lowerStr = str.toLowerCase();
-  const normalizedStr = normalize(str);
-
-  // Try exact match on label (case-insensitive)
-  const exactMatch = field.options.find(
-    (opt) => opt.label?.toLowerCase() === lowerStr
-  );
-  if (exactMatch?.value) return exactMatch.value;
-
-  // Try value match (case-insensitive)
-  const valueMatch = field.options.find(
-    (opt) => opt.value?.toLowerCase() === lowerStr
-  );
-  if (valueMatch?.value) return valueMatch.value;
-
-  // Try diacritic-insensitive match on label/value (e.g. "urgencia" vs "urgência")
-  const normalizedLabelMatch = field.options.find(
-    (opt) => opt.label && normalize(opt.label) === normalizedStr
-  );
-  if (normalizedLabelMatch?.value) return normalizedLabelMatch.value;
-
-  const normalizedValueMatch = field.options.find(
-    (opt) => opt.value && normalize(opt.value) === normalizedStr
-  );
-  if (normalizedValueMatch?.value) return normalizedValueMatch.value;
-
-  // Try partial match on label
-  const partialMatch = field.options.find((opt) =>
-    opt.label?.toLowerCase().includes(lowerStr)
-  );
-  if (partialMatch?.value) return partialMatch.value;
-
-  // Try partial match diacritic-insensitive
-  const normalizedPartialMatch = field.options.find(
-    (opt) => opt.label && normalize(opt.label).includes(normalizedStr)
-  );
-  if (normalizedPartialMatch?.value) return normalizedPartialMatch.value;
-
-  return null; // No valid match found
+  return matchOptionValue(field.options, str);
 }
 
 /**

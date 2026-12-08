@@ -68,7 +68,24 @@ export type FieldRuleContext = {
   sex?: string;
   type?: string;
   own_list?: boolean;
+  /** Patient age as entered, in `age_unit` units. */
+  age?: number;
+  age_unit?: string;
 };
+
+/** Minimum age, in years, that unlocks the "Idosos ≥ 65" card. */
+export const ELDERLY_MIN_AGE_YEARS = 65;
+
+/**
+ * True when the patient is at least ELDERLY_MIN_AGE_YEARS old. Only ages given
+ * in years count; a missing unit is treated as years (the form's default).
+ */
+export function isElderlyAge(ctx: FieldRuleContext): boolean {
+  const { age, age_unit } = ctx;
+  if (typeof age !== "number" || !Number.isFinite(age)) return false;
+  if (age_unit && age_unit !== "years") return false;
+  return age >= ELDERLY_MIN_AGE_YEARS;
+}
 
 export type FieldRule =
   | "always"
@@ -174,6 +191,7 @@ export const COMMON_CONSULTATION_FIELDS: SpecialtyField[] = [
 // Section labels for MGF fields
 export const MGF_SECTION_LABELS: Record<string, string> = {
   patient_info: "Caracterização do Utente",
+  elderly: "Idosos ≥ 65",
   consultation_info: "Informação da Consulta",
   type_specific: "Exames e Avaliações Específicas",
   clinical_history: "História Clínica",
@@ -397,6 +415,79 @@ export const MGF_FIELDS: SpecialtyField[] = [
       { value: "estudante", label: "Estudante" },
       { value: "N/A", label: "Não Aplicável" },
       { value: "desconhecida", label: "Desconhecida" },
+    ],
+  },
+  // Idosos ≥ 65 (shown for patients aged 65+ years in a unidade)
+  {
+    key: "functional_dependency",
+    label: "Grau Dependência Funcional",
+    type: "select",
+    section: "elderly",
+    visibleWhen: (ctx) => ctx.location === "unidade" && isElderlyAge(ctx),
+    options: [
+      { value: "autonomo", label: "Autónomo" },
+      { value: "dep_ligeira", label: "Dependência Ligeira" },
+      { value: "dep_moderada", label: "Dependência Moderada" },
+      { value: "dep_grave", label: "Dependência Grave" },
+      { value: "desconhecido", label: "Desconhecido" },
+    ],
+  },
+  {
+    key: "housing_context",
+    label: "Contexto Habitacional",
+    type: "select",
+    section: "elderly",
+    visibleWhen: (ctx) => ctx.location === "unidade" && isElderlyAge(ctx),
+    options: [
+      { value: "sozinho", label: "Vive Sozinho" },
+      { value: "conjuge", label: "Vive com Cônjuge" },
+      { value: "familiares", label: "Vive com Familiares" },
+      { value: "institucionalizado", label: "Institucionalizado" },
+      { value: "outro", label: "Outro" },
+      { value: "desconhecido", label: "Desconhecido" },
+    ],
+  },
+  {
+    key: "social_vulnerability",
+    label: "Vulnerabilidade Social",
+    type: "multi-select",
+    section: "elderly",
+    visibleWhen: (ctx) => ctx.location === "unidade" && isElderlyAge(ctx),
+    options: [
+      { value: "isolamento", label: "Isolamento" },
+      { value: "insuf_economica", label: "Insuficiência Económica" },
+      { value: "insuf_habitacional", label: "Insuficiência Habitacional" },
+      { value: "insuf_apoio", label: "Insuficiência de Apoio" },
+      { value: "outro", label: "Outro" },
+    ],
+  },
+  {
+    key: "caregiver",
+    label: "Cuidador",
+    type: "select",
+    section: "elderly",
+    visibleWhen: (ctx) => ctx.location === "unidade" && isElderlyAge(ctx),
+    options: [
+      { value: "informal", label: "Informal" },
+      { value: "formal", label: "Formal" },
+      { value: "nao_necessita", label: "Não Necessita" },
+      { value: "necessita_sem", label: "Necessita, mas não tem" },
+      { value: "desconhecido", label: "Desconhecido" },
+    ],
+  },
+  {
+    key: "polypharmacy",
+    label: "Polimedicação",
+    type: "select",
+    section: "elderly",
+    visibleWhen: (ctx) => ctx.location === "unidade" && isElderlyAge(ctx),
+    options: [
+      { value: "nao", label: "Não" },
+      { value: "polimedicacao", label: "Polimedicação (≥ 5 fármacos)" },
+      {
+        value: "hiperpolimedicacao",
+        label: "Hiperpolimedicação (≥ 10 fármacos)",
+      },
     ],
   },
   // História Clínica
@@ -953,6 +1044,11 @@ export const CONSULTATIONS_ENABLED_FIELDS: FilterFieldType[] = [
   "new_contraceptive",
   "cytology_done",
   "cytology_up_to_date",
+  "functional_dependency",
+  "housing_context",
+  "social_vulnerability",
+  "caregiver",
+  "polypharmacy",
   "family_type",
   "school_level",
   "profession",
@@ -993,6 +1089,11 @@ export const METRICS_CONSULTATIONS_ENABLED_FIELDS: FilterFieldType[] = [
   "new_contraceptive",
   "cytology_done",
   "cytology_up_to_date",
+  "functional_dependency",
+  "housing_context",
+  "social_vulnerability",
+  "caregiver",
+  "polypharmacy",
   "alcohol",
   "drugs",
 ];

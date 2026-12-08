@@ -1,12 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  buildFieldRuleContext,
+  clearHiddenFieldValues,
   validateForm,
   getFieldsThatWouldBeCleared,
 } from "@/components/forms/consultation/helpers";
 import type { FormValues } from "@/hooks/consultations/types";
 import {
+  ELDERLY_MIN_AGE_YEARS,
   MGF_FIELDS,
   MGF_CONSULTATION_TYPE_SECTIONS,
+  isElderlyAge,
   type FieldRuleContext,
   type SpecialtyField,
 } from "@/constants";
@@ -601,4 +605,165 @@ describe("Planeamento Familiar — citologia fields", () => {
       expect(visible(key, { location: "domicilio", sex: "f" })).toBe(false);
     }
   );
+});
+
+// ---------------------------------------------------------------------------
+// Idosos >= 65 — age-driven card
+// ---------------------------------------------------------------------------
+
+describe("buildFieldRuleContext — age", () => {
+  it("parses the age string into a number", () => {
+    expect(buildFieldRuleContext({ age: "70" }).age).toBe(70);
+  });
+
+  it.each(["", "abc", undefined])("leaves a non-numeric age (%s) undefined", (age) => {
+    expect(buildFieldRuleContext({ age } as FormValues).age).toBeUndefined();
+  });
+
+  it("passes the age unit through and defaults an empty one to years", () => {
+    expect(buildFieldRuleContext({ age_unit: "months" }).age_unit).toBe("months");
+    expect(buildFieldRuleContext({ age_unit: "" }).age_unit).toBe("years");
+    expect(buildFieldRuleContext({}).age_unit).toBe("years");
+  });
+});
+
+describe("isElderlyAge", () => {
+  it("uses 65 as the threshold", () => {
+    expect(ELDERLY_MIN_AGE_YEARS).toBe(65);
+  });
+
+  it("is false below the threshold and true from it", () => {
+    expect(isElderlyAge({ age: 64, age_unit: "years" })).toBe(false);
+    expect(isElderlyAge({ age: 65, age_unit: "years" })).toBe(true);
+    expect(isElderlyAge({ age: 101, age_unit: "years" })).toBe(true);
+  });
+
+  it("only counts years", () => {
+    expect(isElderlyAge({ age: 780, age_unit: "months" })).toBe(false);
+    expect(isElderlyAge({ age: 70, age_unit: "days" })).toBe(false);
+  });
+
+  it("treats a missing unit as years and a missing age as not elderly", () => {
+    expect(isElderlyAge({ age: 70 })).toBe(true);
+    expect(isElderlyAge({ age_unit: "years" })).toBe(false);
+    expect(isElderlyAge({})).toBe(false);
+  });
+});
+
+describe("Idosos >= 65 card fields", () => {
+  const KEYS = [
+    "functional_dependency",
+    "housing_context",
+    "social_vulnerability",
+    "caregiver",
+    "polypharmacy",
+  ];
+  const field = (key: string) => MGF_FIELDS.find((f) => f.key === key);
+  const visible = (key: string, ctx: FieldRuleContext) =>
+    (field(key)?.visibleWhen as (c: FieldRuleContext) => boolean)(ctx);
+  const values = (key: string) => field(key)?.options?.map((o) => o.value);
+
+  it("are all optional and live in the elderly card", () => {
+    for (const key of KEYS) {
+      expect(field(key)?.section).toBe("elderly");
+      expect(field(key)?.requiredWhen).toBeUndefined();
+    }
+  });
+
+  it("have the expected labels and types", () => {
+    expect(
+      KEYS.map((k) => [field(k)?.label, field(k)?.type]),
+    ).toEqual([
+      ["Grau Dependência Funcional", "select"],
+      ["Contexto Habitacional", "select"],
+      ["Vulnerabilidade Social", "multi-select"],
+      ["Cuidador", "select"],
+      ["Polimedicação", "select"],
+    ]);
+  });
+
+  it("have the expected options", () => {
+    expect(values("functional_dependency")).toEqual([
+      "autonomo", "dep_ligeira", "dep_moderada", "dep_grave", "desconhecido",
+    ]);
+    expect(values("housing_context")).toEqual([
+      "sozinho", "conjuge", "familiares", "institucionalizado", "outro", "desconhecido",
+    ]);
+    expect(values("social_vulnerability")).toEqual([
+      "isolamento", "insuf_economica", "insuf_habitacional", "insuf_apoio", "outro",
+    ]);
+    expect(values("caregiver")).toEqual([
+      "informal", "formal", "nao_necessita", "necessita_sem", "desconhecido",
+    ]);
+    expect(values("polypharmacy")).toEqual(["nao", "polimedicacao", "hiperpolimedicacao"]);
+    expect(
+      field("polypharmacy")?.options?.map((o) => o.label).slice(1),
+    ).toEqual(["Polimedicação (≥ 5 fármacos)", "Hiperpolimedicação (≥ 10 fármacos)"]);
+  });
+
+  it.each(KEYS)("%s is visible only in a unidade for 65+ years", (key) => {
+    const base = { location: "unidade", age_unit: "years" };
+    expect(visible(key, { ...base, age: 65 })).toBe(true);
+    expect(visible(key, { ...base, age: 64 })).toBe(false);
+    expect(visible(key, { ...base, age: undefined })).toBe(false);
+    expect(visible(key, { ...base, location: "urgência", age: 80 })).toBe(false);
+    expect(visible(key, { location: "unidade", age: 780, age_unit: "months" })).toBe(false);
+  });
+});
+
+describe("clearHiddenFieldValues", () => {
+  const elderly = {
+    functional_dependency: "dep_ligeira",
+    social_vulnerability: ["isolamento"],
+  };
+
+  it("clears the card when the age drops below 65", () => {
+    const result = clearHiddenFieldValues(
+      makeFormValues({ location: "unidade", age: "50", ...elderly }),
+      MGF_FIELDS,
+    );
+    expect(result.functional_dependency).toBe("");
+    expect(result.social_vulnerability).toEqual([]);
+  });
+
+  it("keeps the card when the age is 65 or more", () => {
+    const result = clearHiddenFieldValues(
+      makeFormValues({ location: "unidade", age: "70", ...elderly }),
+      MGF_FIELDS,
+    );
+    expect(result.functional_dependency).toBe("dep_ligeira");
+    expect(result.social_vulnerability).toEqual(["isolamento"]);
+  });
+
+  it("clears other hidden fields too (Contraceptivo when sex = m)", () => {
+    const result = clearHiddenFieldValues(
+      makeFormValues({ location: "unidade", sex: "m", contraceptive: "coc" }),
+      MGF_FIELDS,
+    );
+    expect(result.contraceptive).toBe("");
+  });
+
+  it("does not mutate its input", () => {
+    const input = makeFormValues({ location: "unidade", age: "50", ...elderly });
+    clearHiddenFieldValues(input, MGF_FIELDS);
+    expect(input.functional_dependency).toBe("dep_ligeira");
+  });
+
+  it("clears the fields of a type-specific section that is hidden (SM, sex = m)", () => {
+    const result = clearHiddenFieldValues(
+      makeFormValues({ location: "unidade", type: "SM", sex: "m", semanas: "30x5" }),
+      MGF_FIELDS,
+    );
+    expect(result.semanas).toBe("");
+  });
+});
+
+describe("getFieldsThatWouldBeCleared — elderly card", () => {
+  it("warns when lowering the age would discard filled elderly fields", () => {
+    const result = getFieldsThatWouldBeCleared(
+      makeFormValues({ location: "unidade", age: "50", caregiver: "formal" }),
+      MGF_FIELDS,
+    );
+    expect(result.fields.map((f) => f.key)).toContain("caregiver");
+  });
 });

@@ -111,6 +111,11 @@ function mapEnabledFieldsToSetterFields(
       case "new_contraceptive":
       case "cytology_done":
       case "cytology_up_to_date":
+      case "functional_dependency":
+      case "housing_context":
+      case "social_vulnerability":
+      case "caregiver":
+      case "polypharmacy":
       case "family_type":
       case "school_level":
       case "profession":

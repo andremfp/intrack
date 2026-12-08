@@ -16,6 +16,7 @@ function makeQuery() {
     or: vi.fn(),
     neq: vi.fn(),
     ilike: vi.fn(),
+    contains: vi.fn(),
     order: vi.fn(),
     range: vi.fn(),
     in: vi.fn(),
@@ -224,6 +225,34 @@ describe("applyMGFFilters", () => {
     const query = makeQuery();
     applyMGFFilters(query, { cytology_done: false });
     expect(query.eq).toHaveBeenCalledWith("details->>cytology_done", "false");
+  });
+
+  it.each([
+    "functional_dependency",
+    "housing_context",
+    "caregiver",
+    "polypharmacy",
+  ] as const)("applies the %s filter on the details text", (key) => {
+    const query = makeQuery();
+    applyMGFFilters(query, { [key]: "x" });
+    expect(query.eq).toHaveBeenCalledWith(`details->>${key}`, "x");
+  });
+
+  // A jsonb array needs a JSON string: supabase-js sends a JS array as Postgres
+  // array syntax ({a,b}), which jsonb containment rejects.
+  it("applies social_vulnerability as jsonb array containment", () => {
+    const query = makeQuery();
+    applyMGFFilters(query, { social_vulnerability: "isolamento" });
+    expect(query.contains).toHaveBeenCalledWith(
+      "details->social_vulnerability",
+      '["isolamento"]'
+    );
+  });
+
+  it("applies no elderly filter when none is set", () => {
+    const query = makeQuery();
+    applyMGFFilters(query, {});
+    expect(query.contains).not.toHaveBeenCalled();
   });
 
   it("applies cytology_up_to_date filter", () => {

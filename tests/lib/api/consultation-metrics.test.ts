@@ -67,6 +67,11 @@ describe("getEmptyMetrics", () => {
     expect(m.byVaccinationPlan).toEqual([]);
     expect(m.byAlcohol).toEqual([]);
     expect(m.byDrugs).toEqual([]);
+    expect(m.byFunctionalDependency).toEqual([]);
+    expect(m.byHousingContext).toEqual([]);
+    expect(m.bySocialVulnerability).toEqual([]);
+    expect(m.byCaregiver).toEqual([]);
+    expect(m.byPolypharmacy).toEqual([]);
     expect(m.byFamilyType).toEqual([]);
     expect(m.bySchoolLevel).toEqual([]);
     expect(m.byProfessionalSituation).toEqual([]);
@@ -683,5 +688,60 @@ describe("calculateMetrics — byCytologyUpToDate (details.cytology_up_to_date)"
       makeMGFConsultation({ details: { cytology_up_to_date: 42 } }),
     ]);
     expect(m.byCytologyUpToDate).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// calculateMetrics — JSONB details: Idosos ≥ 65
+// ---------------------------------------------------------------------------
+describe.each([
+  ["byFunctionalDependency", "functionalDependency", "functional_dependency", "dep_ligeira", "autonomo"],
+  ["byHousingContext", "housingContext", "housing_context", "sozinho", "conjuge"],
+  ["byCaregiver", "caregiver", "caregiver", "informal", "formal"],
+  ["byPolypharmacy", "polypharmacy", "polypharmacy", "nao", "polimedicacao"],
+] as const)("calculateMetrics — %s (details.%s)", (metric, prop, detail, a, b) => {
+  const run = (rows: Array<Record<string, unknown> | null>) =>
+    calculateMetrics(
+      rows.map((details) =>
+        makeMGFConsultation({ details: details as ConsultationMGFOverrides["details"] })
+      )
+    ) as unknown as Record<
+      string,
+      Array<Record<string, unknown>>
+    >;
+
+  it("counts the option values, most frequent first", () => {
+    const m = run([{ [detail]: b }, { [detail]: a }, { [detail]: a }]);
+    expect(m[metric]).toEqual([
+      { [prop]: a, count: 2 },
+      { [prop]: b, count: 1 },
+    ]);
+  });
+
+  it("skips unset, null and non-string values", () => {
+    const m = run([{}, null, { [detail]: null }, { [detail]: 42 }]);
+    expect(m[metric]).toEqual([]);
+  });
+});
+
+describe("calculateMetrics — bySocialVulnerability (details.social_vulnerability)", () => {
+  it("counts each selected option once per consultation", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ details: { social_vulnerability: ["isolamento", "insuf_apoio"] } }),
+      makeMGFConsultation({ details: { social_vulnerability: ["isolamento"] } }),
+    ]);
+    expect(m.bySocialVulnerability).toEqual([
+      { socialVulnerability: "isolamento", count: 2 },
+      { socialVulnerability: "insuf_apoio", count: 1 },
+    ]);
+  });
+
+  it("skips unset, empty and non-array values", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ details: {} }),
+      makeMGFConsultation({ details: { social_vulnerability: [] } }),
+      makeMGFConsultation({ details: { social_vulnerability: "isolamento" } }),
+    ]);
+    expect(m.bySocialVulnerability).toEqual([]);
   });
 });

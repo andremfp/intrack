@@ -507,3 +507,62 @@ describe("validateImportRow — citologia (optional, same visibility as Contrace
     expect(has(validate(pf({ cytology_up_to_date: "talvez" })), "cytology_up_to_date")).toBe(true);
   });
 });
+
+describe("validateImportRow — Idosos >= 65 card (visible only for 65+ years in a unidade)", () => {
+  const row = (age: number, age_unit = "years", location = "unidade") => ({
+    location,
+    age,
+    age_unit,
+    details: { functional_dependency: "dep_ligeira", social_vulnerability: ["isolamento"] },
+  });
+
+  it("accepts the card for a 70-year-old in a unidade", () => {
+    const errors = validate(row(70));
+    expect(has(errors, "functional_dependency")).toBe(false);
+    expect(has(errors, "social_vulnerability")).toBe(false);
+  });
+
+  it("rejects the card below 65 years", () => {
+    expect(
+      has(validate(row(50)), "functional_dependency", /não permitido/),
+    ).toBe(true);
+  });
+
+  it("rejects the card when the age is not in years or the location is not a unidade", () => {
+    expect(has(validate(row(780, "months")), "functional_dependency")).toBe(true);
+    expect(has(validate(row(70, "years", "urgência")), "functional_dependency")).toBe(true);
+  });
+});
+
+describe("validateImportRow — Idosos ≥ 65 option values", () => {
+  const elderly = (details: Record<string, unknown>) => ({
+    location: "unidade",
+    age: 70,
+    age_unit: "years",
+    details,
+  });
+
+  it("accepts valid options, including a multi-select", () => {
+    const errors = validate(
+      elderly({
+        functional_dependency: "autonomo",
+        caregiver: "formal",
+        social_vulnerability: ["isolamento", "outro"],
+      }),
+    );
+    expect(errors.filter((e) => /functional|caregiver|social/.test(e.field))).toEqual([]);
+  });
+
+  it("flags an invalid single-select value", () => {
+    expect(has(validate(elderly({ housing_context: "castelo" })), "housing_context")).toBe(true);
+  });
+
+  it("flags each invalid Vulnerabilidade Social item", () => {
+    const errors = validate(elderly({ social_vulnerability: ["isolamento", "Banana"] }));
+    expect(has(errors, "social_vulnerability", /Banana/)).toBe(true);
+  });
+
+  it("does not flag an empty Vulnerabilidade Social", () => {
+    expect(has(validate(elderly({ social_vulnerability: [] })), "social_vulnerability")).toBe(false);
+  });
+});

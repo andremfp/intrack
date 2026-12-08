@@ -59,6 +59,7 @@ const SCHOOL_LEVELS = ["4 anos", "6 anos", "9 anos", "12 anos", "licenciatura"];
 const PROFESSIONAL_SITUATIONS = ["activa", "nao_activa", "reformado", "estudante"];
 const CONTRACEPTIVES = ["coc", "diu", "implante", "preserv", "nenhum"];
 const NEW_CONTRACEPTIVES = ["coc", "diu", "implant", "preserv"];
+const SOCIAL_VULNERABILITIES = ["isolamento", "insuf_economica", "insuf_habitacional", "insuf_apoio", "outro"];
 const REFERRAL_SPECIALTIES = ["cardio", "endocrino", "orto", "dermato", "urologia", "psico"];
 
 // Common ICPC-2 codes (all present in src/icpc2-codes.ts).
@@ -204,6 +205,24 @@ function unitDetails(rng: Rng, type: string, sex: string, age: number, ageUnit: 
     if (chance(rng, 0.7)) {
       details.cytology_done = chance(rng, 0.4);
       details.cytology_up_to_date = weighted<string>(rng, [["sim", 50], ["nao", 35], ["N/A", 15]]);
+    }
+  }
+  // Idosos ≥ 65 card: only for patients aged 65+ years, filled on ~60% of them
+  if (ageUnit === "years" && age >= 65 && chance(rng, 0.6)) {
+    details.functional_dependency = weighted<string>(rng, [
+      ["autonomo", 45], ["dep_ligeira", 25], ["dep_moderada", 15], ["dep_grave", 10], ["desconhecido", 5],
+    ]);
+    details.housing_context = weighted<string>(rng, [
+      ["sozinho", 25], ["conjuge", 35], ["familiares", 28], ["institucionalizado", 8], ["outro", 2], ["desconhecido", 2],
+    ]);
+    details.caregiver = weighted<string>(rng, [
+      ["informal", 35], ["formal", 10], ["nao_necessita", 40], ["necessita_sem", 10], ["desconhecido", 5],
+    ]);
+    details.polypharmacy = weighted<string>(rng, [
+      ["nao", 35], ["polimedicacao", 45], ["hiperpolimedicacao", 20],
+    ]);
+    if (chance(rng, 0.4)) {
+      details.social_vulnerability = sample(rng, SOCIAL_VULNERABILITIES, int(rng, 1, 2));
     }
   }
   return details;

@@ -313,6 +313,36 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
       formatWithOptions(mgfFieldByKey.get("profession"), value),
   },
   {
+    key: "functional_dependency",
+    header: "Grau Dependência Funcional",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("functional_dependency"), value),
+  },
+  {
+    key: "housing_context",
+    header: "Contexto Habitacional",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("housing_context"), value),
+  },
+  {
+    key: "social_vulnerability",
+    header: "Vulnerabilidade Social",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("social_vulnerability"), value),
+  },
+  {
+    key: "caregiver",
+    header: "Cuidador",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("caregiver"), value),
+  },
+  {
+    key: "polypharmacy",
+    header: "Polimedicação",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("polypharmacy"), value),
+  },
+  {
     key: "vaccination_plan",
     header: "PNV Cumprido",
     source: "details",
@@ -1114,6 +1144,26 @@ export function buildMetricsExportSheets(params: {
             item.cytologyUpToDate
           ),
           item.count,
+        ]),
+      });
+    }
+
+    // Idosos ≥ 65: one sheet per field, with option labels
+    const elderlySheets = [
+      ["Grau Dependência Funcional", "functional_dependency", metrics.byFunctionalDependency.map((i) => [i.functionalDependency, i.count] as const)],
+      ["Contexto Habitacional", "housing_context", metrics.byHousingContext.map((i) => [i.housingContext, i.count] as const)],
+      ["Vulnerabilidade Social", "social_vulnerability", metrics.bySocialVulnerability.map((i) => [i.socialVulnerability, i.count] as const)],
+      ["Cuidador", "caregiver", metrics.byCaregiver.map((i) => [i.caregiver, i.count] as const)],
+      ["Polimedicação", "polypharmacy", metrics.byPolypharmacy.map((i) => [i.polypharmacy, i.count] as const)],
+    ] as const;
+    for (const [sheetName, fieldKey, items] of elderlySheets) {
+      if (items.length === 0) continue;
+      pushWithMetadata({
+        sheetName,
+        headers: ["Categoria", "Consultas"],
+        rows: items.map(([value, count]) => [
+          formatWithOptions(mgfFieldByKey.get(fieldKey), value),
+          count,
         ]),
       });
     }
