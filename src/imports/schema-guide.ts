@@ -276,6 +276,7 @@ function createTypeSpecificFieldGuide(
   const typeLabels: Record<string, string> = {
     dm: "Diabetes",
     hta: "Hipertensão Arterial",
+    sa: "Saúde Adulto",
     sm: "Saúde Materna",
   };
 
@@ -290,7 +291,17 @@ function createTypeSpecificFieldGuide(
   if (field.type === "number") {
     baseDocs.acceptedFormats = ["Número"];
     baseDocs.examples = ["1.2", "150", "45.5"];
-    baseDocs.validationRules = ["Deve ser um número válido"];
+    baseDocs.validationRules = [
+      field.integer ? "Deve ser um número inteiro" : "Deve ser um número válido",
+    ];
+    if (field.min !== undefined && field.max !== undefined) {
+      baseDocs.examples = [String(field.min), String(field.max)];
+      baseDocs.validationRules.push(
+        `Entre ${field.min} e ${field.max} (inclusive)`,
+      );
+    } else if (field.integer) {
+      baseDocs.examples = ["1", "150"];
+    }
   } else if (field.type === "text") {
     if (field.pattern) {
       // Fixed-format text (e.g. Semanas): document the real rule and example
@@ -338,6 +349,7 @@ export function getTypeSpecificFieldsGuide(): SchemaSection[] {
       const typeLabels: Record<string, string> = {
         dm: "Diabetes",
         hta: "Hipertensão Arterial",
+        sa: "Saúde Adulto",
         sm: "Saúde Materna",
       };
       const typeLabel = typeLabels[typeKey] || typeKey.toUpperCase();
@@ -346,6 +358,7 @@ export function getTypeSpecificFieldsGuide(): SchemaSection[] {
         const sectionLabels: Record<string, string> = {
           exams: "Exames",
           history: "Historial",
+          hta_history: "Historial HTA",
         };
         const sectionLabel = sectionLabels[section.key] || section.key;
 

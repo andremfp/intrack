@@ -319,6 +319,54 @@ describe("validateImportRow — boolean fields", () => {
   });
 });
 
+describe("validateImportRow — number range fields (min/max/integer)", () => {
+  // The HTA history card is shared by HTA, SA and DM; DM prefixes keys with "hta_".
+  const cases = [
+    { type: "HTA", section: "history", pas: "ultima_pas", pad: "ultima_pad" },
+    { type: "SA", section: "hta_history", pas: "ultima_pas", pad: "ultima_pad" },
+    {
+      type: "DM",
+      section: "hta_history",
+      pas: "hta_ultima_pas",
+      pad: "hta_ultima_pad",
+    },
+  ];
+
+  function row(type: string, section: string, key: string, value: unknown) {
+    return {
+      location: "unidade",
+      details: {
+        type,
+        [type.toLowerCase()]: { [section]: { [key]: value } },
+      },
+    };
+  }
+
+  describe.each(cases)("$type row", ({ type, section, pas, pad }) => {
+    it.each([0, 120, 230])("accepts %s", (value) => {
+      expect(has(validate(row(type, section, pas, value)), pas)).toBe(false);
+      expect(has(validate(row(type, section, pad, value)), pad)).toBe(false);
+    });
+
+    it.each([-1, 231, 120.5])("flags %s", (value) => {
+      expect(
+        has(validate(row(type, section, pas, value)), pas, /inteiro entre 0 e 230/),
+      ).toBe(true);
+      expect(has(validate(row(type, section, pad, value)), pad)).toBe(true);
+    });
+
+    it("does not flag an empty value — the field is optional", () => {
+      expect(has(validate(row(type, section, pas, null)), pas)).toBe(false);
+      expect(has(validate(row(type, section, pas, undefined)), pas)).toBe(false);
+    });
+  });
+
+  it("skips the check when the row is of another consultation type", () => {
+    const other = row("PF", "history", "ultima_pas", 999);
+    expect(has(validate(other), "ultima_pas")).toBe(false);
+  });
+});
+
 describe("validateImportRow — fixed-format fields (pattern)", () => {
   // Type-specific values live nested under details[type][section][field].
   function smRow(semanas: unknown) {

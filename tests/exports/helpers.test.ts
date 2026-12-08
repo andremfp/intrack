@@ -6,6 +6,8 @@ import {
   mapConsultationsToExportTable,
 } from "@/exports/helpers";
 import { TAB_CONSTANTS } from "@/constants";
+import { parseTypeSpecificKey } from "@/imports/constants";
+import { mapHeaderToKey } from "@/imports/mapping";
 import { getEmptyMetrics } from "@/lib/api/consultation-metrics";
 import type { ExportTable } from "@/exports/types";
 import { makeConsultationMGF } from "../factories/consultation";
@@ -236,5 +238,77 @@ describe("buildMetricsExportSheets — Presencial sheet (consultations tab)", ()
       "Consultas Telefónicas (não presenciais, exceto actos médicos)",
       3,
     ]);
+  });
+});
+
+describe("mapConsultationsToExportTable — HTA history PAS/PAD columns", () => {
+  // The HTA history card is shared by HTA, SA and DM; DM prefixes keys with "hta_".
+  const cases = [
+    {
+      type: "HTA",
+      section: "history",
+      pas: ["HTA - Última PAS", "ultima_pas"],
+      pad: ["HTA - Última PAD", "ultima_pad"],
+    },
+    {
+      type: "SA",
+      section: "hta_history",
+      pas: ["SA - HTA Última PAS", "ultima_pas"],
+      pad: ["SA - HTA Última PAD", "ultima_pad"],
+    },
+    {
+      type: "DM",
+      section: "hta_history",
+      pas: ["DM - HTA Última PAS", "hta_ultima_pas"],
+      pad: ["DM - HTA Última PAD", "hta_ultima_pad"],
+    },
+  ];
+
+  describe.each(cases)("$type consultation", ({ type, section, pas, pad }) => {
+    const table = mapConsultationsToExportTable([
+      makeConsultationMGF({
+        type,
+        details: {
+          type,
+          [type.toLowerCase()]: {
+            [section]: { [pas[1]]: 135, [pad[1]]: 85 },
+          },
+        },
+      }),
+    ]);
+
+    it("exports both values as numbers under their own headers", () => {
+      expect(table.rows[0][table.headers.indexOf(pas[0])]).toBe(135);
+      expect(table.rows[0][table.headers.indexOf(pad[0])]).toBe(85);
+    });
+  });
+
+  it("exports null for a consultation of another type", () => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ type: "PF", details: { type: "PF" } }),
+    ]);
+    for (const header of ["HTA - Última PAS", "SA - HTA Última PAD"]) {
+      expect(headers).toContain(header);
+      expect(rows[0][headers.indexOf(header)]).toBeNull();
+    }
+  });
+});
+
+describe("export headers ↔ import mapping", () => {
+  // Every DM/HTA/SA export column must be re-importable: its header maps to a
+  // key that resolves to a real section field of the same type. (SM is left
+  // out: its hyphenated "plano-vigilancia" key can't be parsed yet.)
+  const { headers } = mapConsultationsToExportTable([]);
+  const typeSpecific = headers.filter((h) => /^(DM|HTA|SA) - /.test(h));
+
+  it("has type-specific columns to check", () => {
+    expect(typeSpecific.length).toBeGreaterThan(0);
+  });
+
+  it.each(typeSpecific)("re-imports %s", (header) => {
+    const key = mapHeaderToKey(header);
+    expect(key).not.toBeNull();
+    const parsed = parseTypeSpecificKey(key as string);
+    expect(parsed?.typeKey).toBe(header.split(" - ")[0].toLowerCase());
   });
 });

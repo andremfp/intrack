@@ -109,4 +109,22 @@ describe("parseTypeSpecificKey", () => {
       fieldKey: "creatinina",
     });
   });
+
+  it("parses the HTA Última PAS/PAD keys for each type sharing the card", () => {
+    expect(parseTypeSpecificKey("hta_history_ultima_pas")).toEqual({
+      typeKey: "hta",
+      sectionKey: "history",
+      fieldKey: "ultima_pas",
+    });
+    expect(parseTypeSpecificKey("sa_hta_history_ultima_pad")).toEqual({
+      typeKey: "sa",
+      sectionKey: "hta_history",
+      fieldKey: "ultima_pad",
+    });
+    expect(parseTypeSpecificKey("dm_hta_history_hta_ultima_pas")).toEqual({
+      typeKey: "dm",
+      sectionKey: "hta_history",
+      fieldKey: "hta_ultima_pas",
+    });
+  });
 });

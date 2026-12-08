@@ -12,6 +12,7 @@ import {
   type SpecialtyDetails,
 } from "@/constants";
 import type { FormValues, FieldError } from "@/hooks/consultations/types";
+import { getNumberRangeError } from "@/utils/number-range";
 
 export function resolveTypeSections(typeValue: string | null | undefined) {
   if (!typeValue) return [];
@@ -157,6 +158,17 @@ export function validateForm(
     const message =
       field.patternMessage ?? `O campo ${field.label} tem um formato inválido.`;
     toasts.error("Formato inválido", message);
+    return { key: field.key, message };
+  }
+
+  // Check bounded number fields (e.g. Última PAS 0–230); empty values stay optional.
+  for (const field of visibleFields) {
+    if (field.type !== "number") continue;
+
+    const message = getNumberRangeError(field, getStringValue(formValues, field.key));
+    if (!message) continue;
+
+    toasts.error("Valor inválido", message);
     return { key: field.key, message };
   }
 

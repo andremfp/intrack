@@ -96,6 +96,14 @@ export interface SpecialtyField {
   pattern?: RegExp;
   /** User-facing message shown when `pattern` does not match. */
   patternMessage?: string;
+  /**
+   * Bounds (inclusive) for "number" fields, enforced on form submit and on
+   * import. Only checked when the value is non-empty.
+   */
+  min?: number;
+  max?: number;
+  /** "number" fields: reject decimals. */
+  integer?: boolean;
   section?: string; // Optional section grouping for UI organization
   mainLocation?: string; // Main location for specialty (used for general metrics tab)
   multiple?: boolean; // For code-search fields: true = multiple selection, false/undefined = single selection
@@ -610,6 +618,23 @@ const HTA_HISTORY_SECTION: ConstultationTypeSection = {
         { value: "microvasculares", label: "Microvasculares" },
         { value: "macrovascular", label: "Macrovasculares" },
       ],
+    },
+    // Blood pressure in mmHg (no unit shown), whole numbers 0–230
+    {
+      key: "ultima_pas",
+      label: "Última PAS",
+      type: "number",
+      min: 0,
+      max: 230,
+      integer: true,
+    },
+    {
+      key: "ultima_pad",
+      label: "Última PAD",
+      type: "number",
+      min: 0,
+      max: 230,
+      integer: true,
     },
   ],
 };
