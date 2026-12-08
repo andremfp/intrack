@@ -470,3 +470,36 @@ describe("validateImportRow — Idosos >= 65 card (visible only for 65+ years in
     expect(has(validate(row(70, "years", "urgência")), "functional_dependency")).toBe(true);
   });
 });
+
+describe("validateImportRow — Idosos ≥ 65 option values", () => {
+  const elderly = (details: Record<string, unknown>) => ({
+    location: "unidade",
+    age: 70,
+    age_unit: "years",
+    details,
+  });
+
+  it("accepts valid options, including a multi-select", () => {
+    const errors = validate(
+      elderly({
+        functional_dependency: "autonomo",
+        caregiver: "formal",
+        social_vulnerability: ["isolamento", "outro"],
+      }),
+    );
+    expect(errors.filter((e) => /functional|caregiver|social/.test(e.field))).toEqual([]);
+  });
+
+  it("flags an invalid single-select value", () => {
+    expect(has(validate(elderly({ housing_context: "castelo" })), "housing_context")).toBe(true);
+  });
+
+  it("flags each invalid Vulnerabilidade Social item", () => {
+    const errors = validate(elderly({ social_vulnerability: ["isolamento", "Banana"] }));
+    expect(has(errors, "social_vulnerability", /Banana/)).toBe(true);
+  });
+
+  it("does not flag an empty Vulnerabilidade Social", () => {
+    expect(has(validate(elderly({ social_vulnerability: [] })), "social_vulnerability")).toBe(false);
+  });
+});

@@ -216,6 +216,31 @@ const FIELD_DOCUMENTATION: Record<
     validationRules: ["Deve corresponder a uma opção válida se preenchido"],
     notes: "Campo opcional para planeamento familiar",
   },
+  functional_dependency: {
+    description: "Grau de dependência funcional do utente idoso",
+    validationRules: ["Deve corresponder a uma opção válida se preenchido"],
+    notes: "Campo opcional, só para consultas na Unidade de Saúde com idade ≥ 65 anos",
+  },
+  housing_context: {
+    description: "Contexto habitacional do utente idoso",
+    validationRules: ["Deve corresponder a uma opção válida se preenchido"],
+    notes: "Campo opcional, só para consultas na Unidade de Saúde com idade ≥ 65 anos",
+  },
+  social_vulnerability: {
+    description: "Vulnerabilidades sociais do utente idoso",
+    validationRules: ["Cada opção separada por ';' e deve ser válida"],
+    notes: "Campo opcional, só para consultas na Unidade de Saúde com idade ≥ 65 anos",
+  },
+  caregiver: {
+    description: "Situação de cuidador do utente idoso",
+    validationRules: ["Deve corresponder a uma opção válida se preenchido"],
+    notes: "Campo opcional, só para consultas na Unidade de Saúde com idade ≥ 65 anos",
+  },
+  polypharmacy: {
+    description: "Nível de polimedicação do utente idoso",
+    validationRules: ["Deve corresponder a uma opção válida se preenchido"],
+    notes: "Campo opcional, só para consultas na Unidade de Saúde com idade ≥ 65 anos",
+  },
   procedure: {
     description: "Procedimentos realizados na consulta",
     acceptedFormats: ["Texto separado por ponto e vírgula"],

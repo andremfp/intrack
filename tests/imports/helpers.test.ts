@@ -173,3 +173,61 @@ describe("mapImportRowToConsultation — citologia", () => {
     expect(details.cytology_up_to_date).toBeUndefined();
   });
 });
+
+// ---------------------------------------------------------------------------
+// mapImportRowToConsultation — Idosos ≥ 65 fields
+// ---------------------------------------------------------------------------
+
+describe("mapImportRowToConsultation — Idosos ≥ 65", () => {
+  const map = (row: Record<string, string>) =>
+    mapImportRowToConsultation(row, Object.keys(row), "user", "spec", "MGF", 1)
+      .details as Record<string, unknown>;
+
+  it.each([
+    ["Grau Dependência Funcional", "Dependência Moderada", "functional_dependency", "dep_moderada"],
+    ["Contexto Habitacional", "Vive com Familiares", "housing_context", "familiares"],
+    ["Cuidador", "Necessita, mas não tem", "caregiver", "necessita_sem"],
+    ["Polimedicação", "Polimedicação (≥ 5 fármacos)", "polypharmacy", "polimedicacao"],
+    ["Polimedicação", "Não", "polypharmacy", "nao"],
+  ])("%s: %s → %s=%s", (header, raw, key, expected) => {
+    expect(map({ [header]: raw })[key]).toBe(expected);
+  });
+
+  it("also accepts the stored option value and unaccented headers", () => {
+    expect(map({ "Grau Dependencia Funcional": "autonomo" }).functional_dependency).toBe(
+      "autonomo",
+    );
+  });
+
+  it("maps Vulnerabilidade Social labels to option values", () => {
+    expect(
+      map({ "Vulnerabilidade Social": "Isolamento; Insuficiência de Apoio" })
+        .social_vulnerability,
+    ).toEqual(["isolamento", "insuf_apoio"]);
+  });
+
+  it("keeps an unrecognised Vulnerabilidade Social item as typed so validation can flag it", () => {
+    expect(
+      map({ "Vulnerabilidade Social": "Isolamento; Banana" }).social_vulnerability,
+    ).toEqual(["isolamento", "Banana"]);
+  });
+
+  it("leaves all five unset for empty cells", () => {
+    const details = map({
+      "Grau Dependência Funcional": "",
+      "Contexto Habitacional": "",
+      "Vulnerabilidade Social": "",
+      Cuidador: "",
+      Polimedicação: "",
+    });
+    for (const key of [
+      "functional_dependency",
+      "housing_context",
+      "social_vulnerability",
+      "caregiver",
+      "polypharmacy",
+    ]) {
+      expect(details[key]).toBeUndefined();
+    }
+  });
+});

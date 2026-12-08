@@ -300,6 +300,36 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
       formatWithOptions(mgfFieldByKey.get("profession"), value),
   },
   {
+    key: "functional_dependency",
+    header: "Grau Dependência Funcional",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("functional_dependency"), value),
+  },
+  {
+    key: "housing_context",
+    header: "Contexto Habitacional",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("housing_context"), value),
+  },
+  {
+    key: "social_vulnerability",
+    header: "Vulnerabilidade Social",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("social_vulnerability"), value),
+  },
+  {
+    key: "caregiver",
+    header: "Cuidador",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("caregiver"), value),
+  },
+  {
+    key: "polypharmacy",
+    header: "Polimedicação",
+    source: "details",
+    formatter: (value) => formatWithOptions(mgfFieldByKey.get("polypharmacy"), value),
+  },
+  {
     key: "vaccination_plan",
     header: "PNV Cumprido",
     source: "details",

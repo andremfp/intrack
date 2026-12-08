@@ -7,6 +7,7 @@ import {
 } from "@/exports/helpers";
 import { TAB_CONSTANTS } from "@/constants";
 import { parseTypeSpecificKey } from "@/imports/constants";
+import { mapImportRowToConsultation } from "@/imports/helpers";
 import { mapHeaderToKey } from "@/imports/mapping";
 import { getEmptyMetrics } from "@/lib/api/consultation-metrics";
 import type { ExportTable } from "@/exports/types";
@@ -323,6 +324,86 @@ describe("mapConsultationsToExportTable — citologia columns", () => {
   it("re-imports: the headers map back to the field keys", () => {
     expect(mapHeaderToKey("Realização Citologia")).toBe("cytology_done");
     expect(mapHeaderToKey("Citologia Actualizada")).toBe("cytology_up_to_date");
+  });
+});
+
+describe("mapConsultationsToExportTable — Idosos ≥ 65 columns", () => {
+  const col = (details: Record<string, string | string[]>, header: string) => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ details }),
+    ]);
+    return rows[0][headers.indexOf(header)];
+  };
+
+  it("exports the single selects with the option label", () => {
+    expect(col({ functional_dependency: "dep_ligeira" }, "Grau Dependência Funcional")).toBe(
+      "Dependência Ligeira"
+    );
+    expect(col({ housing_context: "conjuge" }, "Contexto Habitacional")).toBe(
+      "Vive com Cônjuge"
+    );
+    expect(col({ caregiver: "necessita_sem" }, "Cuidador")).toBe(
+      "Necessita, mas não tem"
+    );
+    expect(col({ polypharmacy: "hiperpolimedicacao" }, "Polimedicação")).toBe(
+      "Hiperpolimedicação (≥ 10 fármacos)"
+    );
+  });
+
+  it("exports Vulnerabilidade Social as labels joined with semicolons", () => {
+    expect(
+      col({ social_vulnerability: ["isolamento", "insuf_apoio"] }, "Vulnerabilidade Social")
+    ).toBe("Isolamento; Insuficiência de Apoio");
+  });
+
+  it("exports null when not filled", () => {
+    for (const header of [
+      "Grau Dependência Funcional",
+      "Contexto Habitacional",
+      "Vulnerabilidade Social",
+      "Cuidador",
+      "Polimedicação",
+    ]) {
+      expect(col({}, header)).toBeNull();
+    }
+  });
+
+  it("re-imports: the headers map back to the field keys, accented or not", () => {
+    expect(mapHeaderToKey("Grau Dependência Funcional")).toBe("functional_dependency");
+    expect(mapHeaderToKey("Grau Dependencia Funcional")).toBe("functional_dependency");
+    expect(mapHeaderToKey("Contexto Habitacional")).toBe("housing_context");
+    expect(mapHeaderToKey("Vulnerabilidade Social")).toBe("social_vulnerability");
+    expect(mapHeaderToKey("Cuidador")).toBe("caregiver");
+    expect(mapHeaderToKey("Polimedicacao")).toBe("polypharmacy");
+  });
+});
+
+describe("Idosos ≥ 65 — export → import round trip", () => {
+  it("re-imports an exported row into the same stored values", () => {
+    const details = {
+      functional_dependency: "dep_grave",
+      housing_context: "institucionalizado",
+      social_vulnerability: ["insuf_economica", "outro"],
+      caregiver: "nao_necessita",
+      polypharmacy: "polimedicacao",
+    };
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ details }),
+    ]);
+    const row = Object.fromEntries(
+      headers.map((h, i) => [h, rows[0][i] == null ? "" : String(rows[0][i])])
+    );
+
+    const imported = mapImportRowToConsultation(
+      row,
+      headers,
+      "user",
+      "spec",
+      "MGF",
+      1
+    ).details as Record<string, unknown>;
+
+    expect(imported).toMatchObject(details);
   });
 });
 

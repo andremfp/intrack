@@ -18,6 +18,7 @@ import {
   parseBoolean,
   parseDate,
   parseNumber,
+  parseMultiSelectValue,
   parseSelectValue,
   parseTextList,
   parseIcpcCodes,
@@ -280,7 +281,7 @@ function mapFieldValue(
 
   // Handle multi-select fields
   if (field?.type === "multi-select") {
-    return parseTextList(rawValue); // Multi-select stored as array
+    return parseMultiSelectValue(fieldKey, rawValue); // Stored as an array of option values
   }
 
   // Handle select/combobox fields
@@ -911,6 +912,41 @@ function validateSelectFields(
 }
 
 /**
+ * Validates multi-select specialty fields: every item must be an option value.
+ * Parsing already maps labels to values and keeps unknown items as typed.
+ */
+function validateMultiSelectFields(
+  consultation: Partial<ConsultationInsert>,
+  rowIndex: number,
+  specialtyFields: SpecialtyField[],
+): ValidationError[] {
+  const errors: ValidationError[] = [];
+  const ctx = getRuleContext(consultation);
+
+  for (const field of specialtyFields) {
+    if (field.type !== "multi-select" || !field.options?.length) continue;
+    if (!isFieldVisible(field, ctx)) continue;
+
+    const value = getConsultationValue(consultation, field.key);
+    if (!Array.isArray(value)) continue;
+
+    const validValues = new Set(field.options.map((opt) => opt.value));
+    const validOptions = field.options.map((opt) => opt.label).join(", ");
+    for (const item of value) {
+      if (!validValues.has(String(item))) {
+        errors.push({
+          rowIndex,
+          field: field.key,
+          message: `Valor inválido para ${field.label}: "${item}". Valores válidos: ${validOptions}`,
+        });
+      }
+    }
+  }
+
+  return errors;
+}
+
+/**
  * Validates code-search field values (profession, ICPC codes, etc.)
  *
  * Since parsing validates codes strictly (returns null if invalid), we check:
@@ -1249,6 +1285,9 @@ export function validateImportRow(
       rawRow,
       headers,
     ),
+  );
+  errors.push(
+    ...validateMultiSelectFields(consultation, rowIndex, specialtyFields),
   );
   errors.push(
     ...validateCodeSearchFields(
