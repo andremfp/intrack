@@ -41,7 +41,7 @@ InTrack is a Portuguese medical residency consultation tracking app for Family M
 - Row-Level Security (RLS) policies enforce per-user data isolation
 - `rate_limits` table tracks API usage per user/operation with time windows
 
-**Metrics semantics:** `calculateMetrics` (`src/lib/api/consultation-metrics.ts`) runs client-side over the rows already filtered in SQL. Consultation-level metrics (total, age, sex, type, presential, location, autonomy, own list, diagnoses, problems, referrals) count every consultation. Patient-level metrics (demographics, habits, planeamento familiar, Idosos) count each NOC (`process_number`) once, using its latest consultation in the filtered window via `latestPerNoc` (`consultation-metrics-latest.ts`). Deduped cards use `METRICS_INFO.unitPatientField` in their tooltip.
+**Metrics semantics:** `calculateMetrics` (`src/lib/api/consultation-metrics.ts`) runs client-side over the rows already filtered in SQL. Consultation-level metrics (total, type, presential, location, autonomy, own list, diagnoses, problems, referrals) count every consultation. Patient-level metrics (sex, age, demographics, habits, planeamento familiar, Idosos) count each NOC (`process_number`) once, using its latest consultation in the filtered window via `latestPerNoc` (`consultation-metrics-latest.ts`). Deduped cards use `METRICS_INFO.unitPatientField` in their tooltip. On the Geral tab the first donut is "Utentes" (`totalPatients` = distinct NOCs) and "Total Consultas" is a separate stat (`totalConsultations`); the Excel export labels sex/age sheets as patients.
 
 **Data flow:** React components → custom hooks → `src/lib/api/` functions → Supabase client (`src/supabase.ts`) → PostgreSQL
 

@@ -990,8 +990,10 @@ export function buildMetricsExportSheets(params: {
     const resumoHeaders = ["Métrica", "Valor"];
     const resumoRows: ExportCell[][] = [
       ["Total de consultas", metrics.totalConsultations],
+      // Patients (NOC): sex, age ranges and average age use each NOC's latest consultation.
+      ["Total de utentes (NOC)", metrics.totalPatients],
       [
-        "Idade média",
+        "Idade média dos utentes",
         Number.isFinite(metrics.averageAge)
           ? metrics.averageAge.toFixed(1)
           : null,
@@ -1007,7 +1009,7 @@ export function buildMetricsExportSheets(params: {
     if (metrics.bySex.length > 0) {
       pushWithMetadata({
         sheetName: "Sexo",
-        headers: ["Sexo", "Consultas"],
+        headers: ["Sexo", "Utentes"],
         rows: metrics.bySex.map((item) => [
           formatSexForMetrics(String(item.sex)),
           item.count,
@@ -1019,7 +1021,7 @@ export function buildMetricsExportSheets(params: {
     if (metrics.byAgeRange.length > 0) {
       pushWithMetadata({
         sheetName: "Faixa etária",
-        headers: ["Faixa", "Consultas"],
+        headers: ["Faixa", "Utentes"],
         rows: metrics.byAgeRange.map((item) => [item.range, item.count]),
       });
     }

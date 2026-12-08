@@ -54,6 +54,7 @@ describe("getEmptyMetrics", () => {
   it("returns zero totals", () => {
     const m = getEmptyMetrics();
     expect(m.totalConsultations).toBe(0);
+    expect(m.totalPatients).toBe(0);
     expect(m.averageAge).toBe(0);
   });
 
@@ -768,9 +769,32 @@ describe("calculateMetrics — latest consultation per NOC", () => {
       visit("2024-03-01", { sex: "f", type: "AM", presential: false }),
     ]);
     expect(m.totalConsultations).toBe(3);
-    expect(m.bySex).toEqual([{ sex: "f", count: 3 }]);
     expect(m.byPresential).toContainEqual({ presential: "true", count: 2 });
     expect(m.byPresential).toContainEqual({ presential: "false", count: 1 });
+  });
+
+  it("counts sex, age ranges and average age once per NOC, using the latest visit", () => {
+    const m = calculateMetrics([
+      visit("2024-01-01", { sex: "m", age: 17, age_unit: "years" }),
+      visit("2024-02-01", { sex: "f", age: 18, age_unit: "years" }),
+      visit("2024-03-01", { sex: "f", age: 20, age_unit: "years" }),
+    ]);
+    expect(m.totalConsultations).toBe(3);
+    expect(m.totalPatients).toBe(1);
+    expect(m.bySex).toEqual([{ sex: "f", count: 1 }]);
+    expect(m.byAgeRange).toEqual([{ range: "18-44", count: 1 }]);
+    expect(m.averageAge).toBe(20);
+  });
+
+  it("never merges rows without a NOC and sums sex slices to totalPatients", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ process_number: null, sex: "f" }),
+      makeMGFConsultation({ process_number: null, sex: "m" }),
+      visit("2024-01-01", { sex: "f" }),
+      visit("2024-02-01", { sex: "f" }),
+    ]);
+    expect(m.totalPatients).toBe(3);
+    expect(m.bySex.reduce((sum, s) => sum + s.count, 0)).toBe(3);
   });
 
   it("keeps diagnosis, problems and referrals over the whole history", () => {

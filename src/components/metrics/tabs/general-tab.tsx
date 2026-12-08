@@ -10,6 +10,7 @@ import { mapEnabledFieldsToDataFields } from "../helpers";
 import { EmptyMetricsState } from "../empty-metrics-state";
 import { MetricsToolbar } from "../metrics-toolbar";
 import { METRICS_INFO } from "../info-texts";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 
 export function GeneralTab({
   userId,
@@ -89,17 +90,31 @@ export function GeneralTab({
         filters={filters}
       />
 
-      {/* Key metrics charts: keep side-by-side even on small screens */}
+      {/* Consultations are counted per visit; the donuts below count patients. */}
+      <div
+        data-testid="total-consultations"
+        className="flex items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2 flex-shrink-0"
+      >
+        <div className="flex items-center gap-1.5 text-sm font-medium">
+          Total Consultas
+          <InfoTooltip>{METRICS_INFO.generalConsultations}</InfoTooltip>
+        </div>
+        <span className="text-2xl font-semibold tabular-nums">
+          {metrics.totalConsultations.toLocaleString()}
+        </span>
+      </div>
+
+      {/* Patient charts (latest consultation per NOC): side-by-side even on small screens */}
       <div className="grid gap-3 grid-cols-2 flex-shrink-0">
         <div className="relative" ref={totalChartRef}>
           <DonutCenterChart
-            title="Total Consultas"
-            info={METRICS_INFO.generalTotal}
+            title="Utentes"
+            info={METRICS_INFO.generalPatients}
             data={metrics.bySex.map((s) => ({ sex: s.sex, count: s.count }))}
             getKey={(i) => i.sex}
             getLabel={(sex) => getSexLabel(String(sex))}
-            centerValue={metrics.totalConsultations.toLocaleString()}
-            centerLabel="Consultas"
+            centerValue={metrics.totalPatients.toLocaleString()}
+            centerLabel="Utentes"
           />
         </div>
         <div className="relative" ref={ageChartRef}>

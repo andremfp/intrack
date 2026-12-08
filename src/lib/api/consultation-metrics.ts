@@ -11,6 +11,9 @@ const MEDICAL_ACT_TYPE = "AM";
 
 export interface ConsultationMetrics {
   totalConsultations: number;
+  /** Distinct NOCs (rows without a NOC count individually). */
+  totalPatients: number;
+  /** Average age of each NOC's latest consultation in the window. */
   averageAge: number;
   bySex: Array<{ sex: string; count: number }>;
   byAgeRange: Array<{ range: string; count: number }>;
@@ -54,6 +57,7 @@ export interface ConsultationMetrics {
 export function getEmptyMetrics(): ConsultationMetrics {
   return {
     totalConsultations: 0,
+    totalPatients: 0,
     averageAge: 0,
     bySex: [],
     byAgeRange: [],
@@ -87,10 +91,11 @@ export function getEmptyMetrics(): ConsultationMetrics {
 }
 
 /**
- * Consultation-level metrics (total, age, sex, type, presential, location,
- * autonomy, own list, diagnoses, problems, referrals) count every consultation.
- * Patient-level metrics (demographics, habits, planeamento familiar, Idosos)
- * count each NOC once, using its latest consultation in the filtered window.
+ * Consultation-level metrics (total, type, presential, location, autonomy,
+ * own list, diagnoses, problems, referrals) count every consultation.
+ * Patient-level metrics (sex, age, demographics, habits, planeamento familiar,
+ * Idosos) count each NOC once, using its latest consultation in the filtered
+ * window.
  */
 export function calculateMetrics(
   consultations: ConsultationMGFRow[]
@@ -164,24 +169,6 @@ export function calculateMetrics(
 
   // History pass: every consultation counts
   consultations.forEach((c) => {
-    // Age calculations (average age and age ranges)
-    if (c.age !== null && c.age !== undefined && c.age_unit) {
-      const ageYears = ageToYears(c.age, c.age_unit);
-      totalAgeInYears += ageYears;
-      validAgeCount += 1;
-
-      const age = Math.floor(ageYears);
-      const bucket = ageRangeBuckets.find((b) =>
-        b.max !== undefined ? age >= b.min && age <= b.max : age >= b.min
-      );
-      if (bucket) bucket.count += 1;
-    }
-
-    // Sex counting
-    if (c.sex) {
-      sexCounts.set(c.sex, (sexCounts.get(c.sex) || 0) + 1);
-    }
-
     // Type counting
     if (c.type) {
       let typeValue: string;
@@ -301,7 +288,27 @@ export function calculateMetrics(
 
   // Patient-level metrics: each NOC counts once, using its latest consultation
   // in the selected window (see latestPerNoc).
-  latestPerNoc(consultations).forEach((c) => {
+  const latestConsultations = latestPerNoc(consultations);
+  const totalPatients = latestConsultations.length;
+  latestConsultations.forEach((c) => {
+    // Age calculations (average age and age ranges)
+    if (c.age !== null && c.age !== undefined && c.age_unit) {
+      const ageYears = ageToYears(c.age, c.age_unit);
+      totalAgeInYears += ageYears;
+      validAgeCount += 1;
+
+      const age = Math.floor(ageYears);
+      const bucket = ageRangeBuckets.find((b) =>
+        b.max !== undefined ? age >= b.min && age <= b.max : age >= b.min
+      );
+      if (bucket) bucket.count += 1;
+    }
+
+    // Sex counting
+    if (c.sex) {
+      sexCounts.set(c.sex, (sexCounts.get(c.sex) || 0) + 1);
+    }
+
     // Smoker counting
     if (c.smoker !== null && c.smoker !== undefined) {
       smokerCounts.set(c.smoker, (smokerCounts.get(c.smoker) || 0) + 1);
@@ -561,6 +568,7 @@ export function calculateMetrics(
 
   return {
     totalConsultations,
+    totalPatients,
     averageAge,
     byAgeRange,
     bySex,
