@@ -28,6 +28,8 @@ export type ConsultationsFilters = {
   social_vulnerability?: string;
   caregiver?: string;
   polypharmacy?: string;
+  colorectal_screening?: string;
+  breast_screening?: string;
   family_type?: string;
   school_level?: string;
   profession?: string;
@@ -215,6 +217,15 @@ export function applyMGFFilters<Q extends FilterableQuery>(
 
   if (filters.polypharmacy) {
     q = q.eq("details->>polypharmacy", filters.polypharmacy);
+  }
+
+  // Cancer screening (História Clínica)
+  if (filters.colorectal_screening) {
+    q = q.eq("details->>colorectal_screening", filters.colorectal_screening);
+  }
+
+  if (filters.breast_screening) {
+    q = q.eq("details->>breast_screening", filters.breast_screening);
   }
 
   // Age filtering — four unit conversions so the same year-range works

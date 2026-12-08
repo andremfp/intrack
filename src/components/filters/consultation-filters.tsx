@@ -230,6 +230,8 @@ export function ConsultationFilters({
       "social_vulnerability",
       "caregiver",
       "polypharmacy",
+      "colorectal_screening",
+      "breast_screening",
       "smoker",
       "family_type",
       "school_level",
@@ -1208,12 +1210,14 @@ export function ConsultationFilters({
           </div>
         );
 
-      // Idosos ≥ 65 card: one option-list dropdown per field
+      // Idosos ≥ 65 card and História Clínica screening: one option-list dropdown per field
       case "functional_dependency":
       case "housing_context":
       case "social_vulnerability":
       case "caregiver":
-      case "polypharmacy": {
+      case "polypharmacy":
+      case "colorectal_screening":
+      case "breast_screening": {
         const options = fieldOptions[fieldKey];
         if (!config.enabledFields.includes(fieldKey) || !options?.length)
           return null;

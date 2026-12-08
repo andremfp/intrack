@@ -207,6 +207,12 @@ function unitDetails(rng: Rng, type: string, sex: string, age: number, ageUnit: 
       details.cytology_up_to_date = weighted<string>(rng, [["sim", 50], ["nao", 35], ["N/A", 15]]);
     }
   }
+  // Cancer screening: only for patients aged 40-76 years, filled on ~60% of them
+  if (ageUnit === "years" && age >= 40 && age <= 76 && chance(rng, 0.6)) {
+    const options: Array<[string, number]> = [["sim", 55], ["nao", 35], ["N/A", 10]];
+    details.colorectal_screening = weighted<string>(rng, options);
+    details.breast_screening = weighted<string>(rng, options);
+  }
   // Idosos ≥ 65 card: only for patients aged 65+ years, filled on ~60% of them
   if (ageUnit === "years" && age >= 65 && chance(rng, 0.6)) {
     details.functional_dependency = weighted<string>(rng, [

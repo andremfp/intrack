@@ -94,6 +94,9 @@ export const HEADER_TO_KEY_MAP: Record<string, string> = {
   "Motivo da Referenciação": "referrence_motive",
   "Motivo da Referenciacao": "referrence_motive",
   "PNV Cumprido": "vaccination_plan",
+  "Rastreio Cancro Cólon e Recto": "colorectal_screening",
+  "Rastreio Cancro Colon e Recto": "colorectal_screening",
+  "Rastreio Cancro da Mama": "breast_screening",
   IMC: "imc",
   // Type-specific fields: DM (Diabetes)
   "DM - HbA1C (%)": "dm_dm_exams_hba1c",

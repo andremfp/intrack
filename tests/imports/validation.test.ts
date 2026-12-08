@@ -566,3 +566,33 @@ describe("validateImportRow — Idosos ≥ 65 option values", () => {
     expect(has(validate(elderly({ social_vulnerability: [] })), "social_vulnerability")).toBe(false);
   });
 });
+
+describe("validateImportRow — screening fields (visible only for 40-76 years)", () => {
+  const row = (age: number, details: Record<string, unknown>, age_unit = "years") => ({
+    location: "domicilio",
+    sex: "m",
+    age,
+    age_unit,
+    details,
+  });
+  const both = { colorectal_screening: "sim", breast_screening: "N/A" };
+
+  it("accepts valid options from 40 to 76 years, any sex and location", () => {
+    for (const age of [40, 76]) {
+      const errors = validate(row(age, both));
+      expect(has(errors, "colorectal_screening")).toBe(false);
+      expect(has(errors, "breast_screening")).toBe(false);
+    }
+  });
+
+  it("rejects the fields outside the age range or when the age is not in years", () => {
+    expect(has(validate(row(39, both)), "breast_screening", /não permitido/)).toBe(true);
+    expect(has(validate(row(77, both)), "colorectal_screening")).toBe(true);
+    expect(has(validate(row(600, both, "months")), "breast_screening")).toBe(true);
+  });
+
+  it("flags an unknown option and ignores empty values", () => {
+    expect(has(validate(row(50, { breast_screening: "talvez" })), "breast_screening")).toBe(true);
+    expect(has(validate(row(50, {})), "breast_screening")).toBe(false);
+  });
+});

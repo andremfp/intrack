@@ -132,6 +132,31 @@ describe("generateSeedConsultations — Idosos ≥ 65", () => {
   });
 });
 
+describe("generateSeedConsultations — cancer screening", () => {
+  const KEYS = ["colorectal_screening", "breast_screening"];
+  const inRange = (r: (typeof rows)[number]) =>
+    r.age_unit === "years" && r.age >= 40 && r.age <= 76;
+  const has = (r: (typeof rows)[number]) =>
+    KEYS.some((k) => flat(r)[k] !== undefined);
+
+  it("fills the fields on some in-range rows and never outside 40-76 years", () => {
+    expect(rows.filter((r) => inRange(r) && has(r)).length).toBeGreaterThan(0);
+    expect(rows.filter((r) => !inRange(r) && has(r))).toEqual([]);
+  });
+
+  it("only uses allowed option values", () => {
+    for (const key of KEYS) {
+      const allowed = new Set(
+        MGF_FIELDS.find((f) => f.key === key)!.options!.map((o) => o.value)
+      );
+      for (const row of rows) {
+        const value = flat(row)[key];
+        if (value !== undefined) expect(allowed.has(value as string)).toBe(true);
+      }
+    }
+  });
+});
+
 describe("generateSeedConsultations — conditional fields", () => {
   it("fills required fields and omits hidden ones, per the field rules", () => {
     for (const row of rows) {

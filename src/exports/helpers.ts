@@ -349,6 +349,20 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
     formatter: (value) => formatBoolean(value),
   },
   {
+    key: "colorectal_screening",
+    header: "Rastreio Cancro Cólon e Recto",
+    source: "details",
+    formatter: (value) =>
+      formatWithOptions(mgfFieldByKey.get("colorectal_screening"), value),
+  },
+  {
+    key: "breast_screening",
+    header: "Rastreio Cancro da Mama",
+    source: "details",
+    formatter: (value) =>
+      formatWithOptions(mgfFieldByKey.get("breast_screening"), value),
+  },
+  {
     key: "imc",
     header: "IMC",
     source: "details",

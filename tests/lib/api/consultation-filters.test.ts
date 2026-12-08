@@ -261,6 +261,15 @@ describe("applyMGFFilters", () => {
     expect(query.eq).toHaveBeenCalledWith("details->>cytology_up_to_date", "N/A");
   });
 
+  it.each(["colorectal_screening", "breast_screening"] as const)(
+    "applies the %s filter on details",
+    (key) => {
+      const query = makeQuery();
+      applyMGFFilters(query, { [key]: "nao" });
+      expect(query.eq).toHaveBeenCalledWith(`details->>${key}`, "nao");
+    }
+  );
+
   // -------------------------------------------------------------------------
   // Age filtering — or() with four unit conversions
   // Precise factors: 52.1429 weeks/yr, 365.25 days/yr

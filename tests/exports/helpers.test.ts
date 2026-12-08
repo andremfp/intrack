@@ -551,3 +551,23 @@ describe("buildMetricsExportSheets — Idosos ≥ 65 sheets", () => {
     expect(empty.find((s) => s.sheetName === "Cuidador")).toBeUndefined();
   });
 });
+
+describe("mapConsultationsToExportTable — screening columns", () => {
+  const col = (details: Record<string, string>, header: string) => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ details }),
+    ]);
+    return rows[0][headers.indexOf(header)];
+  };
+
+  it.each([
+    ["colorectal_screening", "Rastreio Cancro Cólon e Recto"],
+    ["breast_screening", "Rastreio Cancro da Mama"],
+  ])("exports %s with the option label", (key, header) => {
+    expect(col({ [key]: "sim" }, header)).toBe("Sim");
+    expect(col({ [key]: "nao" }, header)).toBe("Não");
+    expect(col({ [key]: "N/A" }, header)).toBe("Não Aplicável");
+    expect(col({}, header)).toBeNull();
+    expect(mapHeaderToKey(header)).toBe(key);
+  });
+});
