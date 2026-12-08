@@ -77,7 +77,7 @@ export function GeneralTab({
   }
 
   return (
-    <div className="flex flex-col h-full min-h-0 gap-3 pt-4 px-1">
+    <div className="flex flex-col h-full min-h-0 gap-3 pt-4 pb-6 px-1">
       <MetricsToolbar
         filterConfig={filterConfig}
         hasActiveFilters={!!hasActiveFilters}
