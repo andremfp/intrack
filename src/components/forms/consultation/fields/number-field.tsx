@@ -32,6 +32,9 @@ export function NumberField({
         <Input
           id={fieldId}
           type="number"
+          min={field.min}
+          max={field.max}
+          step={field.integer ? 1 : undefined}
           value={stringValue}
           onChange={(e) => onUpdate(e.target.value)}
           placeholder={field.placeholder}

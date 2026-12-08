@@ -208,6 +208,12 @@ interface ExportColumnConfig {
   ) => ConsultationExportCell;
 }
 
+// Numbers stay numeric in the sheet; non-numeric leftovers fall back to text.
+function formatNumberCell(value: unknown): ConsultationExportCell {
+  if (typeof value === "number") return value;
+  return value ? Number(value) || String(value) : null;
+}
+
 const EXPORT_COLUMNS: ExportColumnConfig[] = [
   {
     key: "id",
@@ -512,6 +518,24 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
     fieldKey: "hta_complicacoes",
     formatter: (value) => formatTextList(value),
   },
+  {
+    key: "dm_hta_history_hta_ultima_pas",
+    header: "DM - HTA Última PAS",
+    source: "type_specific",
+    typeKey: "dm",
+    sectionKey: "hta_history",
+    fieldKey: "hta_ultima_pas",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "dm_hta_history_hta_ultima_pad",
+    header: "DM - HTA Última PAD",
+    source: "type_specific",
+    typeKey: "dm",
+    sectionKey: "hta_history",
+    fieldKey: "hta_ultima_pad",
+    formatter: formatNumberCell,
+  },
   // Type-specific fields: HTA (Hipertensão Arterial)
   {
     key: "hta_exams_creatinina",
@@ -595,6 +619,106 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
     sectionKey: "history",
     fieldKey: "complicacoes",
     formatter: (value) => formatTextList(value),
+  },
+  {
+    key: "hta_history_ultima_pas",
+    header: "HTA - Última PAS",
+    source: "type_specific",
+    typeKey: "hta",
+    sectionKey: "history",
+    fieldKey: "ultima_pas",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "hta_history_ultima_pad",
+    header: "HTA - Última PAD",
+    source: "type_specific",
+    typeKey: "hta",
+    sectionKey: "history",
+    fieldKey: "ultima_pad",
+    formatter: formatNumberCell,
+  },
+  // Type-specific fields: SA (Saúde Adulto) — same cards as HTA
+  {
+    key: "sa_exams_creatinina",
+    header: "SA - Creatinina (mg/dL)",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "exams",
+    fieldKey: "creatinina",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "sa_exams_score2",
+    header: "SA - Score2",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "exams",
+    fieldKey: "score2",
+    formatter: (value) => (value ? String(value) : null),
+  },
+  {
+    key: "sa_exams_albuminuria",
+    header: "SA - Albuminuria (mg/g)",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "exams",
+    fieldKey: "albuminuria",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "sa_exams_ldl",
+    header: "SA - LDL (mg/dL)",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "exams",
+    fieldKey: "ldl",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "sa_exams_tfg",
+    header: "SA - TFG (mL/min)",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "exams",
+    fieldKey: "tfg",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "sa_hta_history_medicamentos",
+    header: "SA - HTA Medicamentos",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "hta_history",
+    fieldKey: "medicamentos",
+    formatter: (value) => formatTextList(value),
+  },
+  {
+    key: "sa_hta_history_complicacoes",
+    header: "SA - HTA Complicações",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "hta_history",
+    fieldKey: "complicacoes",
+    formatter: (value) => formatTextList(value),
+  },
+  {
+    key: "sa_hta_history_ultima_pas",
+    header: "SA - HTA Última PAS",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "hta_history",
+    fieldKey: "ultima_pas",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "sa_hta_history_ultima_pad",
+    header: "SA - HTA Última PAD",
+    source: "type_specific",
+    typeKey: "sa",
+    sectionKey: "hta_history",
+    fieldKey: "ultima_pad",
+    formatter: formatNumberCell,
   },
   // Type-specific fields: SM (Saúde Materna)
   {

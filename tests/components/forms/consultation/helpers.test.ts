@@ -200,6 +200,60 @@ describe("validateForm — semanas", () => {
 });
 
 // ---------------------------------------------------------------------------
+// validateForm — number range fields (min / max / integer)
+//
+// The HTA history card (Última PAS / Última PAD) is shared by HTA, SA and DM;
+// DM prefixes its field keys with "hta_".
+// ---------------------------------------------------------------------------
+
+describe("validateForm — number range fields", () => {
+  const cases = [
+    { type: "HTA", pas: "ultima_pas", pad: "ultima_pad" },
+    { type: "SA", pas: "ultima_pas", pad: "ultima_pad" },
+    { type: "DM", pas: "hta_ultima_pas", pad: "hta_ultima_pad" },
+  ];
+
+  describe.each(cases)("$type consultation", ({ type, pas, pad }) => {
+    const build = (key: string, value: string) =>
+      makeFormValues({ location: "unidade", type, [key]: value });
+
+    it.each(["0", "120", "230"])("accepts %s", (value) => {
+      expect(validateForm(build(pas, value), [], "some-id")).toBeNull();
+      expect(validateForm(build(pad, value), [], "some-id")).toBeNull();
+    });
+
+    it.each([
+      ["-1", "below the minimum"],
+      ["231", "above the maximum"],
+      ["120.5", "not a whole number"],
+    ])("rejects %s (%s)", (value) => {
+      expect(validateForm(build(pas, value), [], "some-id")).toEqual(
+        expect.objectContaining({
+          key: pas,
+          message: expect.stringMatching(/inteiro entre 0 e 230/),
+        }),
+      );
+      expect(validateForm(build(pad, value), [], "some-id")).toEqual(
+        expect.objectContaining({ key: pad }),
+      );
+    });
+
+    it("accepts an empty value — the field is optional", () => {
+      expect(validateForm(build(pas, ""), [], "some-id")).toBeNull();
+    });
+  });
+
+  it("skips the check when the card is hidden for the consultation type", () => {
+    const formValues = makeFormValues({
+      location: "unidade",
+      type: "PF",
+      ultima_pas: "999",
+    });
+    expect(validateForm(formValues, [], "some-id")).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
 // getFieldsThatWouldBeCleared
 // ---------------------------------------------------------------------------
 

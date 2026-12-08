@@ -32,6 +32,7 @@ import {
   getDefaultSpecialtyDetails,
 } from "@/constants";
 import type { FieldRule, FieldRuleContext, SpecialtyField } from "@/constants";
+import { getNumberRangeError } from "@/utils/number-range";
 import {
   commonFieldByKey,
   mgfFieldByKey,
@@ -1036,6 +1037,28 @@ function getTypeSpecificFieldValues(
 }
 
 /**
+ * Collects every visible field of the row (common, specialty and type-specific)
+ * with its mapped value, for validators that apply to any field carrying a
+ * given constraint (`pattern`, `min` / `max`).
+ */
+function getValidatableFieldValues(
+  consultation: Partial<ConsultationInsert>,
+  specialtyFields: SpecialtyField[],
+): { field: SpecialtyField; value: unknown }[] {
+  const ctx = getRuleContext(consultation);
+
+  return [
+    ...[...COMMON_CONSULTATION_FIELDS, ...specialtyFields]
+      .filter((field) => isFieldVisible(field, ctx))
+      .map((field) => ({
+        field,
+        value: getConsultationValue(consultation, field.key),
+      })),
+    ...getTypeSpecificFieldValues(consultation, ctx),
+  ];
+}
+
+/**
  * Validates fixed-format fields (fields declaring a `pattern`)
  *
  * Covers common, specialty and type-specific fields — e.g. "SM - Semanas",
@@ -1048,19 +1071,11 @@ function validatePatternFields(
   specialtyFields: SpecialtyField[],
 ): ValidationError[] {
   const errors: ValidationError[] = [];
-  const ctx = getRuleContext(consultation);
 
-  const candidates = [
-    ...[...COMMON_CONSULTATION_FIELDS, ...specialtyFields]
-      .filter((field) => isFieldVisible(field, ctx))
-      .map((field) => ({
-        field,
-        value: getConsultationValue(consultation, field.key),
-      })),
-    ...getTypeSpecificFieldValues(consultation, ctx),
-  ];
-
-  for (const { field, value } of candidates) {
+  for (const { field, value } of getValidatableFieldValues(
+    consultation,
+    specialtyFields,
+  )) {
     if (!field.pattern) continue;
     if (typeof value !== "string") continue;
 
@@ -1073,6 +1088,30 @@ function validatePatternFields(
       message:
         field.patternMessage ?? `${field.label} tem um formato inválido.`,
     });
+  }
+
+  return errors;
+}
+
+/**
+ * Validates bounded number fields (`min` / `max` / `integer`), e.g. "HTA - Última PAS"
+ * (whole number, 0–230). Empty values are left to the required check.
+ */
+function validateNumberRangeFields(
+  consultation: Partial<ConsultationInsert>,
+  rowIndex: number,
+  specialtyFields: SpecialtyField[],
+): ValidationError[] {
+  const errors: ValidationError[] = [];
+
+  for (const { field, value } of getValidatableFieldValues(
+    consultation,
+    specialtyFields,
+  )) {
+    if (field.type !== "number") continue;
+
+    const message = getNumberRangeError(field, value);
+    if (message) errors.push({ rowIndex, field: field.key, message });
   }
 
   return errors;
@@ -1229,6 +1268,9 @@ export function validateImportRow(
     ...validateTextListFields(consultation, rowIndex, specialtyFields),
   );
   errors.push(...validatePatternFields(consultation, rowIndex, specialtyFields));
+  errors.push(
+    ...validateNumberRangeFields(consultation, rowIndex, specialtyFields),
+  );
 
   return errors;
 }
