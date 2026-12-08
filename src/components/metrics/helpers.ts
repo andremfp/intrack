@@ -52,6 +52,35 @@ export function getDmOptionLabel(fieldKey: string, value: string): string {
   return field?.options?.find((o) => o.value === value)?.label ?? value;
 }
 
+// Label of a Saúde Materna history option (trimestre / sim-não fields)
+export function getSmOptionLabel(fieldKey: string, value: string): string {
+  const section = MGF_CONSULTATION_TYPE_SECTIONS.sm?.find(
+    (s) => s.key === "history"
+  );
+  const field = section?.fields.find((f) => f.key === fieldKey);
+  return field?.options?.find((o) => o.value === value)?.label ?? value;
+}
+
+const SM_IG_LABELS: Record<string, string> = {
+  le12: "≤ 12+6 semanas",
+  ge13: "≥ 13+0 semanas",
+};
+
+export function getSmGestationalAgeLabel(key: string): string {
+  return SM_IG_LABELS[key] ?? key;
+}
+
+const SM_SURVEILLANCE_LABELS: Record<string, string> = {
+  "0": "Sem consultas",
+  "1-3": "1 a 3 consultas",
+  "4-5": "4 a 5 consultas",
+  "6+": "6 ou mais consultas",
+};
+
+export function getSmSurveillanceLabel(key: string): string {
+  return SM_SURVEILLANCE_LABELS[key] ?? key;
+}
+
 const HBA1C_LABELS: Record<string, string> = {
   le65: "≤ 6,5%",
   le8: "> 6,5% a ≤ 8%",
@@ -135,6 +164,7 @@ export function mapEnabledFieldsToDataFields(
       case "school_level":
       case "profession":
       case "vaccination_plan":
+      case "trimestre":
         dataFields.push(field as keyof ConsultationsFilters);
         break;
     }

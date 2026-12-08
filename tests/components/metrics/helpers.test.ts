@@ -72,6 +72,7 @@ describe("mapEnabledFieldsToDataFields", () => {
       "school_level",
       "profession",
       "vaccination_plan",
+      "trimestre",
       "functional_dependency",
       "housing_context",
       "social_vulnerability",

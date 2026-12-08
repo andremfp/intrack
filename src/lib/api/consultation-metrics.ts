@@ -11,6 +11,11 @@ import {
   getEmptyDmMetrics,
   type DmMetrics,
 } from "./consultation-metrics-dm";
+import {
+  calculateSmMetrics,
+  getEmptySmMetrics,
+  type SmMetrics,
+} from "./consultation-metrics-sm";
 
 // Use schema type directly to avoid a circular dependency with consultations.ts.
 // Structurally identical to ConsultationMGF exported from consultations.ts.
@@ -30,7 +35,7 @@ const SCREENING_VALUES = ["sim", "nao", "N/A"] as const;
 /** Consultation type "Acto Médico": non-presential AM are not phone calls. */
 const MEDICAL_ACT_TYPE = "AM";
 
-export interface ConsultationMetrics extends HtaMetrics, DmMetrics {
+export interface ConsultationMetrics extends HtaMetrics, DmMetrics, SmMetrics {
   totalConsultations: number;
   /** Distinct NOCs (rows without a NOC count individually). */
   totalPatients: number;
@@ -117,6 +122,7 @@ export function getEmptyMetrics(): ConsultationMetrics {
     byReferral: [],
     ...getEmptyHtaMetrics(),
     ...getEmptyDmMetrics(),
+    ...getEmptySmMetrics(),
   };
 }
 
@@ -675,5 +681,6 @@ byVaccinationPlan,
     byReferral,
     ...calculateHtaMetrics(consultations),
     ...calculateDmMetrics(consultations),
+    ...calculateSmMetrics(consultations),
   };
 }

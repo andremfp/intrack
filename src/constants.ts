@@ -752,7 +752,7 @@ const EXAMS_SECTION: ConstultationTypeSection = {
 
 // Gestational age as "semanas+dias": 1-42 weeks, 0-6 days.
 // Leading zeros are rejected so the stored value is unambiguous.
-const GESTATIONAL_AGE_PATTERN = /^(?:[1-9]|[1-3]\d|4[0-2])\+[0-6]$/;
+export const GESTATIONAL_AGE_PATTERN = /^(?:[1-9]|[1-3]\d|4[0-2])\+[0-6]$/;
 
 const YES_NO_UNKNOWN_OPTIONS = [
   { value: "sim", label: "Sim" },
@@ -1143,6 +1143,7 @@ export const METRICS_CONSULTATIONS_ENABLED_FIELDS: FilterFieldType[] = [
   "polypharmacy",
   "alcohol",
   "drugs",
+  "trimestre",
 ];
 
 /**

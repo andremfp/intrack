@@ -31,6 +31,8 @@ export type ConsultationsFilters = {
   colorectal_screening?: string;
   breast_screening?: string;
   family_type?: string;
+  /** Saúde Materna trimestre (`sm.history.trimestre`). */
+  trimestre?: string;
   school_level?: string;
   profession?: string;
   professional_situation?: string;
@@ -226,6 +228,11 @@ export function applyMGFFilters<Q extends FilterableQuery>(
 
   if (filters.breast_screening) {
     q = q.eq("details->>breast_screening", filters.breast_screening);
+  }
+
+  // Saúde Materna trimestre lives in the nested sm.history block
+  if (filters.trimestre) {
+    q = q.eq("details->sm->history->>trimestre", filters.trimestre);
   }
 
   // Age filtering — four unit conversions so the same year-range works

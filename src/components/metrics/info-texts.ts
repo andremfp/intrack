@@ -41,6 +41,9 @@ export const METRICS_INFO = {
     `Utentes (NOC) ${what}, na sua consulta mais recente com dados de Diabetes no período. Cada NOC conta uma só vez; NOC sem este registo não aparecem.`,
   unitDmHbA1c:
     "Utentes (NOC) por classe de HbA1c (≤ 6,5%, > 6,5% a ≤ 8%, > 8%) na sua consulta mais recente com dados de Diabetes no período. Cada NOC conta uma só vez; NOC sem HbA1c não aparecem.",
+  // Saúde Materna cards: deduped by NOC over consultations with SM history.
+  unitSm: (what: string) =>
+    `Utentes (NOC) ${what}, na sua consulta mais recente com historial de Saúde Materna no período. Cada NOC conta uma só vez; NOC sem este registo não aparecem.`,
   referrals:
     "Conta cada referenciação registada. Uma consulta pode ter várias, por isso o total pode exceder o número de consultas.",
   icpc2:

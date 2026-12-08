@@ -28,6 +28,7 @@ import { useIsMobile } from "@/hooks/ui/use-mobile";
 import type { ConsultationFiltersProps } from "./types";
 import {
   getFieldOptions,
+  getFieldMetadata,
   generatePrettyFilterLabel,
   buildFilterBadgeConfigs,
   hasValue,
@@ -232,6 +233,7 @@ export function ConsultationFilters({
       "polypharmacy",
       "colorectal_screening",
       "breast_screening",
+      "trimestre",
       "smoker",
       "family_type",
       "school_level",
@@ -1217,11 +1219,12 @@ export function ConsultationFilters({
       case "caregiver":
       case "polypharmacy":
       case "colorectal_screening":
-      case "breast_screening": {
+      case "breast_screening":
+      case "trimestre": {
         const options = fieldOptions[fieldKey];
         if (!config.enabledFields.includes(fieldKey) || !options?.length)
           return null;
-        const label = MGF_FIELDS.find((f) => f.key === fieldKey)?.label ?? "";
+        const label = getFieldMetadata(fieldKey)?.label ?? "";
         return (
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">

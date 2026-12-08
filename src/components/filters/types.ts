@@ -31,7 +31,8 @@ export type FilterFieldType =
   | "profession"
   | "vaccination_plan"
   | "alcohol"
-  | "drugs";
+  | "drugs"
+  | "trimestre";
 
 // UI configuration for filter display - specifies which filters to show and how
 export interface FilterUIConfig {

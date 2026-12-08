@@ -14,6 +14,9 @@ import {
   getHbA1cLabel,
   getImcLabel,
   getMedicationCountLabel,
+  getSmGestationalAgeLabel,
+  getSmOptionLabel,
+  getSmSurveillanceLabel,
   mapEnabledFieldsToDataFields,
 } from "../helpers";
 import type { FilterUIConfig } from "@/components/filters/types";
@@ -458,6 +461,70 @@ export function ConsultationsTab({
               data={metrics.byDmComplication}
               getKey={(item) => item.complication}
               getLabel={(key) => getDmOptionLabel("complicacoes", key)}
+            />
+          </CollapsibleContent>
+        </Collapsible>
+      </div>
+      <div className="grid grid-cols-1 gap-3">
+        <Collapsible>
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="flex w-full items-center justify-between"
+            >
+              <span>Saúde Materna</span>
+              <ChevronDown className="h-4 w-4 transition-transform data-[state=open]:rotate-180" />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="mt-2 grid gap-3 grid-cols-1 lg:grid-cols-2">
+            <MetricCard
+              title="Trimestre"
+              info={METRICS_INFO.unitSm("por trimestre")}
+              data={metrics.bySmTrimester}
+              getKey={(item) => item.trimester}
+              getLabel={(key) => getSmOptionLabel("trimestre", key)}
+            />
+            <MetricCard
+              title="IG na 1ª Consulta"
+              info={METRICS_INFO.unitSm(
+                "por idade gestacional na 1ª consulta (≤ 12+6 ou ≥ 13+0 semanas)"
+              )}
+              data={metrics.bySmGestationalAge}
+              getKey={(item) => item.bucket}
+              getLabel={getSmGestationalAgeLabel}
+            />
+            <MetricCard
+              title="Nº Consultas Vigilância"
+              info={METRICS_INFO.unitSm(
+                "por número de consultas de vigilância (0, 1–3, 4–5, 6 ou mais)"
+              )}
+              data={metrics.bySmSurveillance}
+              getKey={(item) => item.bucket}
+              getLabel={getSmSurveillanceLabel}
+            />
+            <MetricCard
+              title="Gravidez Planeada"
+              info={METRICS_INFO.unitSm("por gravidez planeada")}
+              data={metrics.bySmPlannedPregnancy}
+              getKey={(item) => item.value}
+              getLabel={(key) => getSmOptionLabel("gravidez_planeada", key)}
+            />
+            <MetricCard
+              title="Consulta Pré-Concepcional"
+              info={METRICS_INFO.unitSm("por consulta pré-concepcional")}
+              data={metrics.bySmPreconceptionConsult}
+              getKey={(item) => item.value}
+              getLabel={(key) =>
+                getSmOptionLabel("consulta_pre_concepcional", key)
+              }
+            />
+            <MetricCard
+              title="Gravidez de Alto Risco"
+              info={METRICS_INFO.unitSm("por gravidez de alto risco")}
+              data={metrics.bySmHighRisk}
+              getKey={(item) => item.value}
+              getLabel={(key) => getSmOptionLabel("alto_risco", key)}
             />
           </CollapsibleContent>
         </Collapsible>

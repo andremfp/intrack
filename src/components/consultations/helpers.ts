@@ -113,6 +113,11 @@ export function buildFiltersSummary(
     const label = generatePrettyFilterLabel(key, currentFilters[key]);
     if (label) parts.push(label);
   }
+  const trimestre = generatePrettyFilterLabel(
+    "trimestre",
+    currentFilters.trimestre
+  );
+  if (trimestre) parts.push(trimestre);
 
   return parts.length > 0 ? parts.join(" | ") : "Nenhum filtro aplicado";
 }

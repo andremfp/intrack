@@ -261,6 +261,13 @@ describe("applyMGFFilters", () => {
     expect(query.eq).toHaveBeenCalledWith("details->>cytology_up_to_date", "N/A");
   });
 
+  // Saúde Materna trimestre lives in the nested sm.history block
+  it("applies the trimestre filter on details.sm.history", () => {
+    const query = makeQuery();
+    applyMGFFilters(query, { trimestre: "2t" });
+    expect(query.eq).toHaveBeenCalledWith("details->sm->history->>trimestre", "2t");
+  });
+
   it.each(["colorectal_screening", "breast_screening"] as const)(
     "applies the %s filter on details",
     (key) => {

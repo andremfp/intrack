@@ -37,6 +37,12 @@ function renderTab() {
     byDmMedicationCount: [{ bucket: "1", count: 2 }],
     byDmMedication: [{ medication: "insulina", count: 2 }],
     byDmComplication: [{ complication: "microvasculares", count: 1 }],
+    bySmGestationalAge: [{ bucket: "le12" as const, count: 2 }],
+    bySmSurveillance: [{ bucket: "4-5" as const, count: 1 }],
+    bySmTrimester: [{ trimester: "2t", count: 2 }],
+    bySmPlannedPregnancy: [{ value: "sim", count: 1 }],
+    bySmPreconceptionConsult: [{ value: "nao", count: 1 }],
+    bySmHighRisk: [{ value: "sim", count: 1 }],
   };
   const props = {
     userId: "u1",
@@ -110,5 +116,17 @@ describe("ConsultationsTab", () => {
     expect(screen.getByText("1 medicamento")).toBeInTheDocument();
     expect(screen.getByText("Insulina")).toBeInTheDocument();
     expect(screen.getByText("Microvasculares")).toBeInTheDocument();
+  });
+
+  it("shows the Saúde Materna cards with readable labels", () => {
+    renderTab();
+    fireEvent.click(screen.getByRole("button", { name: /Saúde Materna/ }));
+    expect(screen.getByText("IG na 1ª Consulta")).toBeInTheDocument();
+    expect(screen.getByText("≤ 12+6 semanas")).toBeInTheDocument();
+    expect(screen.getByText("4 a 5 consultas")).toBeInTheDocument();
+    expect(screen.getByText("2º Trimestre")).toBeInTheDocument();
+    expect(screen.getByText("Gravidez Planeada")).toBeInTheDocument();
+    expect(screen.getByText("Consulta Pré-Concepcional")).toBeInTheDocument();
+    expect(screen.getByText("Gravidez de Alto Risco")).toBeInTheDocument();
   });
 });

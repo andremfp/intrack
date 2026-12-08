@@ -128,6 +128,15 @@ describe("createFilterSetters", () => {
     }
   );
 
+  it("trimestre is a string field", () => {
+    const setFilter = vi.fn();
+    const result = createFilterSetters({ setFilter, fields: ["trimestre"] })!;
+    result["trimestre"]("1t");
+    expect(setFilter).toHaveBeenCalledWith("trimestre", "1t");
+    result["trimestre"]("");
+    expect(setFilter).toHaveBeenCalledWith("trimestre", undefined);
+  });
+
   it("cytology_up_to_date is a string field", () => {
     const setFilter = vi.fn();
     const result = createFilterSetters({ setFilter, fields: ["cytology_up_to_date"] })!;
@@ -405,6 +414,12 @@ describe("generatePrettyFilterLabel", () => {
   });
 
   describe("presential", () => {
+    it("labels trimestre with its field and option label", () => {
+      expect(generatePrettyFilterLabel("trimestre", "2t")).toBe(
+        "Trimestre: 2º Trimestre"
+      );
+    });
+
     it("true → 'Presencial: Sim'", () => {
       expect(generatePrettyFilterLabel("presential", true)).toBe("Presencial: Sim");
     });

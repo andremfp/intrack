@@ -4,7 +4,11 @@ import type {
 } from "@/components/filters/types";
 import type { Specialty } from "@/lib/api/specialties";
 import type { ConsultationsFilters } from "@/lib/api/consultations";
-import { COMMON_CONSULTATION_FIELDS, MGF_FIELDS } from "@/constants";
+import {
+  COMMON_CONSULTATION_FIELDS,
+  MGF_CONSULTATION_TYPE_SECTIONS,
+  MGF_FIELDS,
+} from "@/constants";
 import type { SpecialtyFieldOption } from "@/constants";
 
 // Re-export for convenience
@@ -125,6 +129,7 @@ function mapEnabledFieldsToSetterFields(
       case "vaccination_plan":
       case "alcohol":
       case "drugs":
+      case "trimestre":
         setterFields.push(field);
         break;
     }
@@ -372,6 +377,14 @@ export function buildFilterBadgeConfigs(params: {
   return badges;
 }
 
+/**
+ * Fields that are filterable but stored in a type-specific section rather than
+ * in MGF_FIELDS. Today only the Saúde Materna trimestre.
+ */
+const TYPE_SPECIFIC_FILTER_FIELDS = (
+  MGF_CONSULTATION_TYPE_SECTIONS.sm ?? []
+).flatMap((section) => section.fields.filter((f) => f.key === "trimestre"));
+
 // Generic field helpers
 export function getFieldOptions(fieldKey: string): SpecialtyFieldOption[] {
   // Search in COMMON_CONSULTATION_FIELDS first, then MGF_FIELDS
@@ -380,7 +393,9 @@ export function getFieldOptions(fieldKey: string): SpecialtyFieldOption[] {
     return commonField.options;
   }
 
-  const mgfField = MGF_FIELDS.find((field) => field.key === fieldKey);
+  const mgfField =
+    MGF_FIELDS.find((field) => field.key === fieldKey) ??
+    TYPE_SPECIFIC_FILTER_FIELDS.find((field) => field.key === fieldKey);
   return mgfField?.options || [];
 }
 
@@ -402,7 +417,9 @@ export function getFieldLabel(fieldKey: string, value: string): string {
     }
   }
 
-  const mgfField = MGF_FIELDS.find((field) => field.key === fieldKey);
+  const mgfField =
+    MGF_FIELDS.find((field) => field.key === fieldKey) ??
+    TYPE_SPECIFIC_FILTER_FIELDS.find((field) => field.key === fieldKey);
   if (mgfField?.options) {
     // Handle code-search fields (code/description) vs select fields (value/label)
     if (mgfField.type === "code-search") {
@@ -423,7 +440,7 @@ export function getFieldLabel(fieldKey: string, value: string): string {
 
 
 // Helper to get field metadata
-function getFieldMetadata(fieldKey: string): { label: string; hasOptions: boolean } | null {
+export function getFieldMetadata(fieldKey: string): { label: string; hasOptions: boolean } | null {
   // Search in COMMON_CONSULTATION_FIELDS first, then MGF_FIELDS
   const commonField = COMMON_CONSULTATION_FIELDS.find((field) => field.key === fieldKey);
   if (commonField) {
@@ -433,7 +450,9 @@ function getFieldMetadata(fieldKey: string): { label: string; hasOptions: boolea
     };
   }
 
-  const mgfField = MGF_FIELDS.find((field) => field.key === fieldKey);
+  const mgfField =
+    MGF_FIELDS.find((field) => field.key === fieldKey) ??
+    TYPE_SPECIFIC_FILTER_FIELDS.find((field) => field.key === fieldKey);
   if (mgfField) {
     return {
       label: mgfField.label,
