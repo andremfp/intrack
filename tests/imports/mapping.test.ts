@@ -225,6 +225,19 @@ describe("parseNumber", () => {
     expect(parseNumber("  7  ")).toBe(7);
   });
 
+  it("parses a decimal comma (pt-PT spreadsheets)", () => {
+    expect(parseNumber("24,5")).toBe(24.5);
+    expect(parseNumber(" 7,25 ")).toBe(7.25);
+    expect(parseNumber("-0,5")).toBe(-0.5);
+    expect(parseNumber("24.5")).toBe(24.5);
+  });
+
+  it("returns null for ambiguous or malformed separators", () => {
+    expect(parseNumber("1,234,5")).toBeNull();
+    expect(parseNumber("1,2.3")).toBeNull();
+    expect(parseNumber(",")).toBeNull();
+  });
+
   it("returns null for non-numeric strings", () => {
     expect(parseNumber("abc")).toBeNull();
     expect(parseNumber("1a")).toBeNull();
