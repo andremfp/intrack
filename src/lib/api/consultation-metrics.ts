@@ -1,5 +1,6 @@
 import type { Tables } from "@/schema";
 import { MGF_FIELDS, ageToYears } from "@/constants";
+import { latestPerNoc } from "./consultation-metrics-latest";
 
 // Use schema type directly to avoid a circular dependency with consultations.ts.
 // Structurally identical to ConsultationMGF exported from consultations.ts.
@@ -85,6 +86,12 @@ export function getEmptyMetrics(): ConsultationMetrics {
   };
 }
 
+/**
+ * Consultation-level metrics (total, age, sex, type, presential, location,
+ * autonomy, own list, diagnoses, problems, referrals) count every consultation.
+ * Patient-level metrics (demographics, habits, planeamento familiar, Idosos)
+ * count each NOC once, using its latest consultation in the filtered window.
+ */
 export function calculateMetrics(
   consultations: ConsultationMGFRow[]
 ): ConsultationMetrics {
@@ -155,7 +162,7 @@ export function calculateMetrics(
   const referralMotiveCounts = new Map<string, Map<string, number>>();
   const referralCounts = new Map<string, number>();
 
-  // Single-pass iteration through all consultations
+  // History pass: every consultation counts
   consultations.forEach((c) => {
     // Age calculations (average age and age ranges)
     if (c.age !== null && c.age !== undefined && c.age_unit) {
@@ -213,6 +220,88 @@ export function calculateMetrics(
       ownListCounts.set(key, (ownListCounts.get(key) || 0) + 1);
     }
 
+    // Diagnosis codes counting
+    const diagnosis = getDetail(c, "diagnosis");
+    const diagnosisCodes = Array.isArray(diagnosis) ? diagnosis : [];
+    diagnosisCodes.forEach((code) => {
+      const normalized = String(code).trim();
+      if (normalized) {
+        diagnosisCounts.set(
+          normalized,
+          (diagnosisCounts.get(normalized) || 0) + 1
+        );
+      }
+    });
+
+    // Problems codes counting
+    const problems = getDetail(c, "problems");
+    const problemsCodes = Array.isArray(problems) ? problems : [];
+    problemsCodes.forEach((code) => {
+      const normalized = String(code).trim();
+      if (normalized) {
+        problemsCounts.set(
+          normalized,
+          (problemsCounts.get(normalized) || 0) + 1
+        );
+      }
+    });
+
+    // New diagnosis codes counting
+    const newDiagnosis = getDetail(c, "new_diagnosis");
+    const newDiagnosisCodes = Array.isArray(newDiagnosis) ? newDiagnosis : [];
+    newDiagnosisCodes.forEach((code) => {
+      const normalized = String(code).trim();
+      if (normalized) {
+        newDiagnosisCounts.set(
+          normalized,
+          (newDiagnosisCounts.get(normalized) || 0) + 1
+        );
+      }
+    });
+
+    // Referrals stored as ReferrenceEntry[]: each entry is { [specialtyCode]: string[] }
+    const referrence = getDetail(c, "referrence");
+    const referrenceEntries = Array.isArray(referrence)
+      ? referrence.filter(
+          (v): v is Record<string, unknown> =>
+            v !== null && typeof v === "object" && !Array.isArray(v)
+        )
+      : [];
+
+    // Count each referrence specialty and its paired ICPC-2 motives
+    referrenceEntries.forEach((entry) => {
+      const pair = Object.entries(entry)[0];
+      if (!pair) return;
+      const [specialty, motives] = pair;
+
+      referralCounts.set(
+        specialty,
+        (referralCounts.get(specialty) || 0) + 1
+      );
+
+      // Support string[] (new format); also handle legacy string for backward compat
+      const motiveList = Array.isArray(motives)
+        ? motives
+        : typeof motives === "string" && motives.trim()
+          ? [motives]
+          : [];
+
+      motiveList.forEach((motive) => {
+        if (typeof motive === "string" && motive.trim().length > 0) {
+          if (!referralMotiveCounts.has(specialty)) {
+            referralMotiveCounts.set(specialty, new Map<string, number>());
+          }
+          const motiveMap = referralMotiveCounts.get(specialty)!;
+          const normalized = motive.trim();
+          motiveMap.set(normalized, (motiveMap.get(normalized) || 0) + 1);
+        }
+      });
+    });
+  });
+
+  // Patient-level metrics: each NOC counts once, using its latest consultation
+  // in the selected window (see latestPerNoc).
+  latestPerNoc(consultations).forEach((c) => {
     // Smoker counting
     if (c.smoker !== null && c.smoker !== undefined) {
       smokerCounts.set(c.smoker, (smokerCounts.get(c.smoker) || 0) + 1);
@@ -325,85 +414,8 @@ export function calculateMetrics(
         );
       });
     }
-
-    // Diagnosis codes counting
-    const diagnosis = getDetail(c, "diagnosis");
-    const diagnosisCodes = Array.isArray(diagnosis) ? diagnosis : [];
-    diagnosisCodes.forEach((code) => {
-      const normalized = String(code).trim();
-      if (normalized) {
-        diagnosisCounts.set(
-          normalized,
-          (diagnosisCounts.get(normalized) || 0) + 1
-        );
-      }
-    });
-
-    // Problems codes counting
-    const problems = getDetail(c, "problems");
-    const problemsCodes = Array.isArray(problems) ? problems : [];
-    problemsCodes.forEach((code) => {
-      const normalized = String(code).trim();
-      if (normalized) {
-        problemsCounts.set(
-          normalized,
-          (problemsCounts.get(normalized) || 0) + 1
-        );
-      }
-    });
-
-    // New diagnosis codes counting
-    const newDiagnosis = getDetail(c, "new_diagnosis");
-    const newDiagnosisCodes = Array.isArray(newDiagnosis) ? newDiagnosis : [];
-    newDiagnosisCodes.forEach((code) => {
-      const normalized = String(code).trim();
-      if (normalized) {
-        newDiagnosisCounts.set(
-          normalized,
-          (newDiagnosisCounts.get(normalized) || 0) + 1
-        );
-      }
-    });
-
-    // Referrals stored as ReferrenceEntry[]: each entry is { [specialtyCode]: string[] }
-    const referrence = getDetail(c, "referrence");
-    const referrenceEntries = Array.isArray(referrence)
-      ? referrence.filter(
-          (v): v is Record<string, unknown> =>
-            v !== null && typeof v === "object" && !Array.isArray(v)
-        )
-      : [];
-
-    // Count each referrence specialty and its paired ICPC-2 motives
-    referrenceEntries.forEach((entry) => {
-      const pair = Object.entries(entry)[0];
-      if (!pair) return;
-      const [specialty, motives] = pair;
-
-      referralCounts.set(
-        specialty,
-        (referralCounts.get(specialty) || 0) + 1
-      );
-
-      // Support string[] (new format); also handle legacy string for backward compat
-      const motiveList = Array.isArray(motives)
-        ? motives
-        : typeof motives === "string" && motives.trim()
-          ? [motives]
-          : [];
-
-      motiveList.forEach((motive) => {
-        if (typeof motive === "string" && motive.trim().length > 0) {
-          if (!referralMotiveCounts.has(specialty)) {
-            referralMotiveCounts.set(specialty, new Map<string, number>());
-          }
-          const motiveMap = referralMotiveCounts.get(specialty)!;
-          const normalized = motive.trim();
-          motiveMap.set(normalized, (motiveMap.get(normalized) || 0) + 1);
-        }
-      });
-    });
   });
+
   // Calculate final metrics using data from single-pass iteration
   const averageAge = validAgeCount > 0 ? totalAgeInYears / validAgeCount : 0;
 

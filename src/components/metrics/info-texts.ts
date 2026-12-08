@@ -17,6 +17,9 @@ export const METRICS_INFO = {
     "Soma das consultas na Unidade de Saúde com tipologia registada, incluindo Acto Médico (AM), segundo os filtros ativos. Por isso pode ser superior ao total da página Geral.",
   unitField:
     "Consultas na Unidade de Saúde (incluindo AM) com este campo preenchido, segundo os filtros ativos. Consultas sem valor não aparecem.",
+  // Patient-level cards: deduped by NOC (see latestPerNoc).
+  unitPatientField:
+    "Utentes (NOC) com este campo preenchido na sua consulta mais recente na Unidade de Saúde (incluindo AM), dentro dos filtros ativos. Cada NOC conta uma só vez.",
   referrals:
     "Conta cada referenciação registada nas consultas da Unidade de Saúde (incluindo AM). Uma consulta pode ter várias, por isso o total pode exceder o número de consultas.",
   icpc2:

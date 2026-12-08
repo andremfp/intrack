@@ -174,21 +174,21 @@ export function ConsultationsTab({
           <CollapsibleContent className="mt-2 grid gap-3 grid-cols-1 lg:grid-cols-2">
             <MetricCard
               title="Tipologia de Família"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.byFamilyType}
               getKey={(item) => item.familyType}
               getLabel={(key) => getFieldLabel("family_type", key)}
             />
             <MetricCard
               title="Escolaridade"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.bySchoolLevel}
               getKey={(item) => item.schoolLevel}
               getLabel={(key) => getFieldLabel("school_level", key)}
             />
             <MetricCard
               title="Situação Profissional"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.byProfessionalSituation}
               getKey={(item) => item.professionalSituation}
               getLabel={(key) => getFieldLabel("professional_situation", key)}
@@ -211,28 +211,28 @@ export function ConsultationsTab({
           <CollapsibleContent className="mt-2 grid gap-3 grid-cols-1 lg:grid-cols-2">
             <MetricCard
               title="Fumadores"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.bySmoker}
               getKey={(item) => item.smoker}
               getLabel={(key) => getFieldLabel("smoker", key)}
             />
             <MetricCard
               title="PNV Cumprido"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.byVaccinationPlan}
               getKey={(item) => item.vaccinationPlan}
               getLabel={getBooleanLabel}
             />
             <MetricCard
               title="Álcool"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.byAlcohol}
               getKey={(item) => item.alcohol}
               getLabel={getBooleanLabel}
             />
             <MetricCard
               title="Drogas"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.byDrugs}
               getKey={(item) => item.drugs}
               getLabel={getBooleanLabel}
@@ -255,28 +255,28 @@ export function ConsultationsTab({
           <CollapsibleContent className="mt-2 grid gap-3 grid-cols-1 lg:grid-cols-2">
             <MetricCard
               title="Contracetivos"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.byContraceptive}
               getKey={(item) => item.contraceptive}
               getLabel={(key) => getFieldLabel("contraceptive", key)}
             />
             <MetricCard
               title="Novos Contracetivos"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.byNewContraceptive}
               getKey={(item) => item.newContraceptive}
               getLabel={(key) => getFieldLabel("new_contraceptive", key)}
             />
             <MetricCard
               title="Realização Citologia"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.byCytologyDone}
               getKey={(item) => item.cytologyDone}
               getLabel={getBooleanLabel}
             />
             <MetricCard
               title="Citologia Actualizada"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.byCytologyUpToDate}
               getKey={(item) => item.cytologyUpToDate}
               getLabel={(key) => getFieldLabel("cytology_up_to_date", key)}
@@ -299,35 +299,35 @@ export function ConsultationsTab({
           <CollapsibleContent className="mt-2 grid gap-3 grid-cols-1 lg:grid-cols-2">
             <MetricCard
               title="Grau Dependência Funcional"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.byFunctionalDependency}
               getKey={(item) => item.functionalDependency}
               getLabel={(key) => getFieldLabel("functional_dependency", key)}
             />
             <MetricCard
               title="Contexto Habitacional"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.byHousingContext}
               getKey={(item) => item.housingContext}
               getLabel={(key) => getFieldLabel("housing_context", key)}
             />
             <MetricCard
               title="Vulnerabilidade Social"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.bySocialVulnerability}
               getKey={(item) => item.socialVulnerability}
               getLabel={(key) => getFieldLabel("social_vulnerability", key)}
             />
             <MetricCard
               title="Cuidador"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.byCaregiver}
               getKey={(item) => item.caregiver}
               getLabel={(key) => getFieldLabel("caregiver", key)}
             />
             <MetricCard
               title="Polimedicação"
-              info={METRICS_INFO.unitField}
+              info={METRICS_INFO.unitPatientField}
               data={metrics.byPolypharmacy}
               getKey={(item) => item.polypharmacy}
               getLabel={(key) => getFieldLabel("polypharmacy", key)}
