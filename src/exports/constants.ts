@@ -51,7 +51,7 @@ export const KEY_TO_HEADER_MAP: Record<string, string> = {
   school_level: "Escolaridade",
   professional_situation: "Situação Profissional",
   profession: "Profissão",
-  alcohol: "Alcoól",
+  alcohol: "Álcool",
   drugs: "Drogas",
   vaccination_plan: "PNV Cumprido",
   imc: "IMC",

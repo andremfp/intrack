@@ -1139,7 +1139,7 @@ export function ConsultationFilters({
         return (
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">
-              Alcoól
+              Álcool
             </label>
             <Select
               value={
