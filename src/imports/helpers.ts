@@ -18,6 +18,7 @@ import {
   parseBoolean,
   parseDate,
   parseNumber,
+  parseMultiSelectOptions,
   parseMultiSelectValue,
   parseSelectValue,
   parseTextList,
@@ -318,7 +319,8 @@ function mapFieldValue(
       return String(rawValue).trim() || null;
     }
     if (typeField.type === "multi-select") {
-      return parseTextList(rawValue); // Multi-select stored as array
+      // Labels → option values; unknown items are dropped, as for type-specific selects
+      return parseMultiSelectOptions(typeField.options, rawValue, false);
     }
     if (typeField.type === "text-list") {
       return parseTextList(rawValue);

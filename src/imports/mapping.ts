@@ -160,22 +160,36 @@ function matchOptionValue(
 }
 
 /**
- * Parses a multi-select cell ("A; B") into option values. Items that match no
- * option are kept as typed so validation can report them.
+ * Parses a multi-select cell ("A; B") into option values.
  *
- * Returns: string[] | null (null if empty)
+ * Items that match no option are kept as typed when `keepUnknown` is set (so
+ * validation can report them) and dropped otherwise.
+ *
+ * Returns: string[] | null (null if nothing is left)
  */
+export function parseMultiSelectOptions(
+  options: SpecialtyField["options"],
+  value: unknown,
+  keepUnknown: boolean
+): string[] | null {
+  const items = parseTextList(value);
+  if (!items) return null;
+  if (!options) return items;
+
+  const mapped = items.flatMap((item) => {
+    const match = matchOptionValue(options, item);
+    if (match !== null) return [match];
+    return keepUnknown ? [item] : [];
+  });
+  return mapped.length > 0 ? mapped : null;
+}
+
+/** Multi-select cell of a top-level specialty field; unknown items are kept. */
 export function parseMultiSelectValue(
   fieldKey: string,
   value: unknown
 ): string[] | null {
-  const items = parseTextList(value);
-  if (!items) return null;
-
-  const options = getFieldByKey(fieldKey)?.options;
-  if (!options) return items;
-
-  return items.map((item) => matchOptionValue(options, item) ?? item);
+  return parseMultiSelectOptions(getFieldByKey(fieldKey)?.options, value, true);
 }
 
 /**

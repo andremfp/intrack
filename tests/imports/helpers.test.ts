@@ -231,3 +231,40 @@ describe("mapImportRowToConsultation — Idosos ≥ 65", () => {
     }
   });
 });
+
+// ---------------------------------------------------------------------------
+// mapImportRowToConsultation — type-specific multi-selects (HTA / DM / SA history)
+// ---------------------------------------------------------------------------
+
+describe("mapImportRowToConsultation — type-specific multi-selects", () => {
+  const map = (row: Record<string, string>) =>
+    mapImportRowToConsultation(row, Object.keys(row), "user", "spec", "MGF", 1)
+      .details as Record<string, Record<string, Record<string, unknown>>>;
+
+  it("maps HTA Medicamentos labels to option values", () => {
+    expect(
+      map({ "HTA - Medicamentos": "IECA; Diuréticos de Ansa" }).hta.history
+        .medicamentos,
+    ).toEqual(["ieca", "diur_ansa"]);
+  });
+
+  it("maps DM Complicações labels, accented or not", () => {
+    expect(
+      map({ "DM - Complicacoes": "Microvasculares; Macrovasculares" }).dm
+        .history.complicacoes,
+    ).toEqual(["microvasculares", "macrovascular"]);
+  });
+
+  it("accepts values already stored as option values", () => {
+    expect(
+      map({ "HTA - Medicamentos": "ieca" }).hta.history.medicamentos,
+    ).toEqual(["ieca"]);
+  });
+
+  it("drops items that match no option, like type-specific selects do", () => {
+    expect(
+      map({ "HTA - Medicamentos": "IECA; Banana" }).hta.history
+        .medicamentos,
+    ).toEqual(["ieca"]);
+  });
+});
