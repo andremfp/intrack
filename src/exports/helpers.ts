@@ -363,6 +363,19 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
       formatWithOptions(mgfFieldByKey.get("new_contraceptive"), value),
   },
   {
+    key: "cytology_done",
+    header: "Realização Citologia",
+    source: "details",
+    formatter: (value) => formatBoolean(value),
+  },
+  {
+    key: "cytology_up_to_date",
+    header: "Citologia Actualizada",
+    source: "details",
+    formatter: (value) =>
+      formatWithOptions(mgfFieldByKey.get("cytology_up_to_date"), value),
+  },
+  {
     key: "diagnosis",
     header: "Diagnóstico (ICPC-2)",
     source: "details",
@@ -1013,6 +1026,33 @@ export function buildMetricsExportSheets(params: {
           formatWithOptions(
             mgfFieldByKey.get("new_contraceptive"),
             item.newContraceptive
+          ),
+          item.count,
+        ]),
+      });
+    }
+
+    // Realização Citologia
+    if (metrics.byCytologyDone.length > 0) {
+      pushWithMetadata({
+        sheetName: "Realização Citologia",
+        headers: ["Categoria", "Consultas"],
+        rows: metrics.byCytologyDone.map((item) => [
+          formatBoolean(item.cytologyDone),
+          item.count,
+        ]),
+      });
+    }
+
+    // Citologia Actualizada
+    if (metrics.byCytologyUpToDate.length > 0) {
+      pushWithMetadata({
+        sheetName: "Citologia Actualizada",
+        headers: ["Categoria", "Consultas"],
+        rows: metrics.byCytologyUpToDate.map((item) => [
+          formatWithOptions(
+            mgfFieldByKey.get("cytology_up_to_date"),
+            item.cytologyUpToDate
           ),
           item.count,
         ]),

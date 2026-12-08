@@ -410,3 +410,37 @@ describe("validateImportRow — fixed-format fields (pattern)", () => {
     expect(has(validate(row), "semanas")).toBe(false);
   });
 });
+
+describe("validateImportRow — citologia (optional, same visibility as Contraceptivo)", () => {
+  const pf = (details: Record<string, unknown>, sex = "f") => ({
+    location: "unidade",
+    sex,
+    details,
+  });
+
+  it("accepts valid values", () => {
+    expect(
+      validate(pf({ cytology_done: true, cytology_up_to_date: "N/A" })).filter(
+        (e) => e.field.startsWith("cytology"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("does not flag empty values — both fields are optional", () => {
+    expect(has(validate(pf({})), "cytology_done")).toBe(false);
+    expect(has(validate(pf({})), "cytology_up_to_date")).toBe(false);
+  });
+
+  it("flags an unparseable Realização Citologia cell", () => {
+    const errors = validate(
+      pf({}),
+      { "Realização Citologia": "talvez" },
+      ["Realização Citologia"],
+    );
+    expect(has(errors, "cytology_done")).toBe(true);
+  });
+
+  it("flags an unknown Citologia Actualizada option", () => {
+    expect(has(validate(pf({ cytology_up_to_date: "talvez" })), "cytology_up_to_date")).toBe(true);
+  });
+});

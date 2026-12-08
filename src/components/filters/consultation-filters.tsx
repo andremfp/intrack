@@ -224,6 +224,7 @@ export function ConsultationFilters({
       "type",
       "contraceptive",
       "new_contraceptive",
+      "cytology_up_to_date",
       "smoker",
       "family_type",
       "school_level",
@@ -913,6 +914,60 @@ export function ConsultationFilters({
               options={fieldOptions.new_contraceptive}
               value={getFilterValue("new_contraceptive") as string | undefined}
               onChange={(value) => setFilterValue("new_contraceptive", value)}
+            />
+          </div>
+        );
+
+      case "cytology_done":
+        if (!config.enabledFields.includes("cytology_done")) return null;
+        return (
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">
+              Realização Citologia
+            </label>
+            <Select
+              value={
+                getFilterValue("cytology_done") === undefined
+                  ? "all"
+                  : getFilterValue("cytology_done")
+                  ? "yes"
+                  : "no"
+              }
+              onValueChange={(value) =>
+                setFilterValue(
+                  "cytology_done",
+                  value === "all" ? undefined : value === "yes"
+                )
+              }
+            >
+              <SelectTrigger className="h-8">
+                <SelectValue placeholder="Todos" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos</SelectItem>
+                <SelectItem value="yes">Sim</SelectItem>
+                <SelectItem value="no">Não</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        );
+
+      case "cytology_up_to_date":
+        if (
+          !config.enabledFields.includes("cytology_up_to_date") ||
+          fieldOptions.cytology_up_to_date.length === 0
+        )
+          return null;
+        return (
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">
+              Citologia Actualizada
+            </label>
+            <ComboboxFilter
+              label="Citologia Actualizada"
+              options={fieldOptions.cytology_up_to_date}
+              value={getFilterValue("cytology_up_to_date") as string | undefined}
+              onChange={(value) => setFilterValue("cytology_up_to_date", value)}
             />
           </div>
         );

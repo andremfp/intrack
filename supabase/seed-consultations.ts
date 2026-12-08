@@ -196,6 +196,11 @@ function unitDetails(rng: Rng, type: string, sex: string, age: number, ageUnit: 
   if (sex !== "m" && (type === "PF" || chance(rng, 0.05))) {
     details.contraceptive = pick(rng, CONTRACEPTIVES);
     if (chance(rng, 0.3)) details.new_contraceptive = pick(rng, NEW_CONTRACEPTIVES);
+    // Cytology: filled on ~70% of rows; "up to date" is only meaningful when known
+    if (chance(rng, 0.7)) {
+      details.cytology_done = chance(rng, 0.4);
+      details.cytology_up_to_date = weighted<string>(rng, [["sim", 50], ["nao", 35], ["N/A", 15]]);
+    }
   }
   return details;
 }

@@ -128,6 +128,18 @@ describe("buildFiltersSummary", () => {
     );
   });
 
+  it("includes the citologia filters", () => {
+    expect(buildFiltersSummary({ cytology_done: true })).toBe(
+      "Realização Citologia: Sim"
+    );
+    expect(buildFiltersSummary({ cytology_done: false })).toBe(
+      "Realização Citologia: Não"
+    );
+    expect(buildFiltersSummary({ cytology_up_to_date: "N/A" })).toBe(
+      "Citologia Actualizada: N/A"
+    );
+  });
+
   it("joins multiple active filters with ' | '", () => {
     const result = buildFiltersSummary({ year: 1, sex: "f", type: "SA" });
     expect(result).toBe("Ano: 1 | Sexo: f | Tipologia: SA");

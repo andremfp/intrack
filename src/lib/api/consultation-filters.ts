@@ -20,6 +20,8 @@ export type ConsultationsFilters = {
   smoker?: string;
   contraceptive?: string;
   new_contraceptive?: string;
+  cytology_done?: boolean;
+  cytology_up_to_date?: string;
   family_type?: string;
   school_level?: string;
   profession?: string;
@@ -171,6 +173,15 @@ export function applyMGFFilters<Q extends FilterableQuery>(
 
   if (filters.new_contraceptive) {
     q = q.eq("details->>new_contraceptive", filters.new_contraceptive);
+  }
+
+  // Stored as a JSON boolean; ->> yields the text "true"/"false"
+  if (filters.cytology_done !== undefined) {
+    q = q.eq("details->>cytology_done", String(filters.cytology_done));
+  }
+
+  if (filters.cytology_up_to_date) {
+    q = q.eq("details->>cytology_up_to_date", filters.cytology_up_to_date);
   }
 
   // Age filtering — four unit conversions so the same year-range works

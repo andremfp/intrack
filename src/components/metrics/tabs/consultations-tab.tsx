@@ -263,6 +263,20 @@ export function ConsultationsTab({
               getKey={(item) => item.newContraceptive}
               getLabel={(key) => getFieldLabel("new_contraceptive", key)}
             />
+            <MetricCard
+              title="Realização Citologia"
+              info={METRICS_INFO.unitField}
+              data={metrics.byCytologyDone}
+              getKey={(item) => item.cytologyDone}
+              getLabel={(key) => (key === "true" ? "Sim" : "Não")}
+            />
+            <MetricCard
+              title="Citologia Actualizada"
+              info={METRICS_INFO.unitField}
+              data={metrics.byCytologyUpToDate}
+              getKey={(item) => item.cytologyUpToDate}
+              getLabel={(key) => getFieldLabel("cytology_up_to_date", key)}
+            />
           </CollapsibleContent>
         </Collapsible>
       </div>

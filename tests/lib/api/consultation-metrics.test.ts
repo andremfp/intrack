@@ -641,3 +641,47 @@ describe("calculateMetrics — byReferral (details.referrence)", () => {
     expect(entry?.motives).toHaveLength(0);
   });
 });
+
+// ---------------------------------------------------------------------------
+// calculateMetrics — JSONB details: citologia
+// ---------------------------------------------------------------------------
+describe("calculateMetrics — byCytologyDone (details.cytology_done)", () => {
+  it("counts true/false under 'true'/'false' keys", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ details: { cytology_done: true } }),
+      makeMGFConsultation({ details: { cytology_done: true } }),
+      makeMGFConsultation({ details: { cytology_done: false } }),
+    ]);
+    expect(m.byCytologyDone).toContainEqual({ cytologyDone: "true", count: 2 });
+    expect(m.byCytologyDone).toContainEqual({ cytologyDone: "false", count: 1 });
+  });
+
+  it("skips unset and null values", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ details: {} }),
+      makeMGFConsultation({ details: { cytology_done: null } }),
+      makeMGFConsultation({ details: null }),
+    ]);
+    expect(m.byCytologyDone).toEqual([]);
+  });
+});
+
+describe("calculateMetrics — byCytologyUpToDate (details.cytology_up_to_date)", () => {
+  it("counts the option values", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ details: { cytology_up_to_date: "sim" } }),
+      makeMGFConsultation({ details: { cytology_up_to_date: "sim" } }),
+      makeMGFConsultation({ details: { cytology_up_to_date: "N/A" } }),
+    ]);
+    expect(m.byCytologyUpToDate).toContainEqual({ cytologyUpToDate: "sim", count: 2 });
+    expect(m.byCytologyUpToDate).toContainEqual({ cytologyUpToDate: "N/A", count: 1 });
+  });
+
+  it("skips unset and non-string values", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ details: {} }),
+      makeMGFConsultation({ details: { cytology_up_to_date: 42 } }),
+    ]);
+    expect(m.byCytologyUpToDate).toEqual([]);
+  });
+});

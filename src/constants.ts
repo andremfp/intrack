@@ -527,6 +527,25 @@ export const MGF_FIELDS: SpecialtyField[] = [
       { value: "nenhum", label: "Nenhum" },
     ],
   },
+  {
+    key: "cytology_done",
+    label: "Realização Citologia",
+    type: "boolean",
+    section: "family_planning",
+    visibleWhen: (ctx) => ctx.location === "unidade" && ctx.sex !== "m",
+  },
+  {
+    key: "cytology_up_to_date",
+    label: "Citologia Actualizada",
+    type: "select",
+    section: "family_planning",
+    visibleWhen: (ctx) => ctx.location === "unidade" && ctx.sex !== "m",
+    options: [
+      { value: "sim", label: "Sim" },
+      { value: "nao", label: "Não" },
+      { value: "N/A", label: "Não Aplicável" },
+    ],
+  },
   // Procedimentos e Notas
   {
     key: "procedure",
@@ -873,6 +892,8 @@ export const CONSULTATIONS_ENABLED_FIELDS: FilterFieldType[] = [
   "smoker",
   "contraceptive",
   "new_contraceptive",
+  "cytology_done",
+  "cytology_up_to_date",
   "family_type",
   "school_level",
   "profession",
@@ -911,6 +932,8 @@ export const METRICS_CONSULTATIONS_ENABLED_FIELDS: FilterFieldType[] = [
   "smoker",
   "contraceptive",
   "new_contraceptive",
+  "cytology_done",
+  "cytology_up_to_date",
   "alcohol",
   "drugs",
 ];

@@ -64,6 +64,8 @@ describe("mapEnabledFieldsToDataFields", () => {
       "smoker",
       "contraceptive",
       "new_contraceptive",
+      "cytology_done",
+      "cytology_up_to_date",
       "family_type",
       "school_level",
       "profession",
