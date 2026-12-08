@@ -69,7 +69,14 @@ describe("GeneralTab — patients vs consultations", () => {
   it("shows the total number of consultations as its own stat", () => {
     renderTab();
     const strip = screen.getByTestId("total-consultations");
-    expect(strip).toHaveTextContent("Total Consultas");
+    expect(strip).toHaveTextContent("Consultas Realizadas");
     expect(strip).toHaveTextContent("12");
+  });
+
+  it("states the unit / no-AM scope once as muted text", () => {
+    renderTab();
+    expect(
+      screen.getByText(/Unidade de Saúde, sem Acto Médico \(AM\)/)
+    ).toHaveClass("text-muted-foreground");
   });
 });

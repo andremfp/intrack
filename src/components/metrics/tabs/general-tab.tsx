@@ -10,6 +10,7 @@ import { mapEnabledFieldsToDataFields } from "../helpers";
 import { EmptyMetricsState } from "../empty-metrics-state";
 import { MetricsToolbar } from "../metrics-toolbar";
 import { METRICS_INFO } from "../info-texts";
+import { Card } from "@/components/ui/card";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 
 export function GeneralTab({
@@ -90,19 +91,23 @@ export function GeneralTab({
         filters={filters}
       />
 
+      <p className="text-xs text-muted-foreground flex-shrink-0">
+        {METRICS_INFO.generalScope}
+      </p>
+
       {/* Consultations are counted per visit; the donuts below count patients. */}
-      <div
+      <Card
         data-testid="total-consultations"
-        className="flex items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2 flex-shrink-0"
+        className="flex-shrink-0 items-center gap-1 py-4 text-center"
       >
-        <div className="flex items-center gap-1.5 text-sm font-medium">
-          Total Consultas
-          <InfoTooltip>{METRICS_INFO.generalConsultations}</InfoTooltip>
-        </div>
-        <span className="text-2xl font-semibold tabular-nums">
+        <span className="text-5xl font-bold leading-none tabular-nums">
           {metrics.totalConsultations.toLocaleString()}
         </span>
-      </div>
+        <div className="flex items-center gap-1.5 text-sm font-medium">
+          Consultas Realizadas
+          <InfoTooltip>{METRICS_INFO.generalConsultations}</InfoTooltip>
+        </div>
+      </Card>
 
       {/* Patient charts (latest consultation per NOC): side-by-side even on small screens */}
       <div className="grid gap-3 grid-cols-2 flex-shrink-0">
