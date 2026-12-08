@@ -27,6 +27,12 @@ export const ErrorMessages = {
     "Atingiu o limite de consultas para esta especialidade. Para mais informações contacta contact@intrack.pt.",
 } as const;
 
+// Unique constraints that mean "same user, date and NOC already exists".
+const CONSULTATION_UNIQUE_CONSTRAINTS = [
+  "consultations_unique_user_date_process",
+  "consultations_unique_date_process", // legacy, dropped by the per-user migration
+] as const;
+
 // Convert any error to AppError with friendly message
 export function handleError(error: unknown, context?: string): AppError {
   const isDev =
@@ -71,12 +77,13 @@ export function handleError(error: unknown, context?: string): AppError {
       return new AppError(ErrorMessages.CONSULTATION_LIMIT, error);
     }
 
-    // Unique constraint violation on consultations (date + process_number)
+    // Unique constraint violation on consultations (user + date + process_number).
+    // PostgREST puts the constraint name in `message`, so check both fields.
+    // The legacy name stays recognised until the migration is applied everywhere.
     if (supaError.code === "23505") {
-      const details = supaError.details || supaError.message || "";
+      const text = `${supaError.message ?? ""} ${supaError.details ?? ""}`;
       if (
-        typeof details === "string" &&
-        details.includes("consultations_unique_date_process")
+        CONSULTATION_UNIQUE_CONSTRAINTS.some((name) => text.includes(name))
       ) {
         return new AppError(
           "Já existe uma consulta com esta data e número de processo.",
