@@ -69,6 +69,9 @@ describe("buildFiltersSummary", () => {
     expect(buildFiltersSummary({ trimestre: "3t" })).toBe(
       "Trimestre: 3º Trimestre"
     );
+    expect(buildFiltersSummary({ alto_risco: "sim" })).toBe(
+      "Gravidez de Alto Risco: Sim"
+    );
   });
 
   it("includes sex filter", () => {

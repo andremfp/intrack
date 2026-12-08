@@ -8,6 +8,7 @@ import {
   COMMON_CONSULTATION_FIELDS,
   MGF_CONSULTATION_TYPE_SECTIONS,
   MGF_FIELDS,
+  SM_FILTER_KEYS,
 } from "@/constants";
 import type { SpecialtyFieldOption } from "@/constants";
 
@@ -130,6 +131,9 @@ function mapEnabledFieldsToSetterFields(
       case "alcohol":
       case "drugs":
       case "trimestre":
+      case "gravidez_planeada":
+      case "consulta_pre_concepcional":
+      case "alto_risco":
         setterFields.push(field);
         break;
     }
@@ -377,13 +381,25 @@ export function buildFilterBadgeConfigs(params: {
   return badges;
 }
 
+const isSmFilterKey = (key: string): boolean =>
+  (SM_FILTER_KEYS as readonly string[]).includes(key);
+
 /**
  * Fields that are filterable but stored in a type-specific section rather than
- * in MGF_FIELDS. Today only the Saúde Materna trimestre.
+ * in MGF_FIELDS: the Saúde Materna history fields in SM_FILTER_KEYS.
  */
 const TYPE_SPECIFIC_FILTER_FIELDS = (
   MGF_CONSULTATION_TYPE_SECTIONS.sm ?? []
-).flatMap((section) => section.fields.filter((f) => f.key === "trimestre"));
+).flatMap((section) => section.fields.filter((f) => isSmFilterKey(f.key)));
+
+/**
+ * Filter-popover section of a field: the Saúde Materna fields have their own
+ * section, the others use their MGF_FIELDS section (null when they have none).
+ */
+export function getFilterSection(fieldKey: string): string | null {
+  if (isSmFilterKey(fieldKey)) return "maternal_health";
+  return MGF_FIELDS.find((f) => f.key === fieldKey)?.section ?? null;
+}
 
 // Generic field helpers
 export function getFieldOptions(fieldKey: string): SpecialtyFieldOption[] {

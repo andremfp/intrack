@@ -165,6 +165,9 @@ export function mapEnabledFieldsToDataFields(
       case "profession":
       case "vaccination_plan":
       case "trimestre":
+      case "gravidez_planeada":
+      case "consulta_pre_concepcional":
+      case "alto_risco":
         dataFields.push(field as keyof ConsultationsFilters);
         break;
     }

@@ -5,6 +5,7 @@ import type {
 } from "@/lib/api/consultations";
 import type { Specialty } from "@/lib/api/specialties";
 import { normalizeToISODate } from "@/utils/utils";
+import { SM_FILTER_KEYS } from "@/constants";
 import { generatePrettyFilterLabel } from "@/components/filters/helpers";
 
 const ELDERLY_FILTER_KEYS = [
@@ -113,11 +114,11 @@ export function buildFiltersSummary(
     const label = generatePrettyFilterLabel(key, currentFilters[key]);
     if (label) parts.push(label);
   }
-  const trimestre = generatePrettyFilterLabel(
-    "trimestre",
-    currentFilters.trimestre
-  );
-  if (trimestre) parts.push(trimestre);
+  // Saúde Materna fields
+  for (const key of SM_FILTER_KEYS) {
+    const label = generatePrettyFilterLabel(key, currentFilters[key]);
+    if (label) parts.push(label);
+  }
 
   return parts.length > 0 ? parts.join(" | ") : "Nenhum filtro aplicado";
 }

@@ -29,6 +29,7 @@ import type { ConsultationFiltersProps } from "./types";
 import {
   getFieldOptions,
   getFieldMetadata,
+  getFilterSection,
   generatePrettyFilterLabel,
   buildFilterBadgeConfigs,
   hasValue,
@@ -40,7 +41,7 @@ import {
   type CodeSearchItem,
 } from "@/components/forms/consultation/fields/code-search-field";
 import { PROFESSIONS } from "@/professions";
-import { MGF_FIELDS, MGF_SECTION_LABELS } from "@/constants";
+import { MGF_FIELDS, MGF_SECTION_LABELS, SM_FILTER_KEYS } from "@/constants";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 
 /**
@@ -233,7 +234,7 @@ export function ConsultationFilters({
       "polypharmacy",
       "colorectal_screening",
       "breast_screening",
-      "trimestre",
+      ...SM_FILTER_KEYS,
       "smoker",
       "family_type",
       "school_level",
@@ -256,10 +257,6 @@ export function ConsultationFilters({
     fieldOptions.internship.length > 0;
 
   // Helper to get section for a filter field
-  const getFieldSection = (fieldKey: string): string | null => {
-    const field = MGF_FIELDS.find((f) => f.key === fieldKey);
-    return field?.section || null;
-  };
 
   // Group enabled fields by section
   const fieldsBySection = useMemo(() => {
@@ -274,7 +271,7 @@ export function ConsultationFilters({
       } else if (fieldKey === "dateRange") {
         sections._general.push("dateRange");
       } else {
-        const section = getFieldSection(fieldKey);
+        const section = getFilterSection(fieldKey);
         if (section) {
           if (!sections[section]) {
             sections[section] = [];
@@ -297,6 +294,7 @@ export function ConsultationFilters({
     "elderly",
     "clinical_history",
     "family_planning",
+    "maternal_health",
   ];
 
   const appliedFilterBadges = useMemo(
@@ -1220,7 +1218,10 @@ export function ConsultationFilters({
       case "polypharmacy":
       case "colorectal_screening":
       case "breast_screening":
-      case "trimestre": {
+      case "trimestre":
+      case "gravidez_planeada":
+      case "consulta_pre_concepcional":
+      case "alto_risco": {
         const options = fieldOptions[fieldKey];
         if (!config.enabledFields.includes(fieldKey) || !options?.length)
           return null;

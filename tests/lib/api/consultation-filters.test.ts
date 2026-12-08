@@ -262,10 +262,15 @@ describe("applyMGFFilters", () => {
   });
 
   // Saúde Materna trimestre lives in the nested sm.history block
-  it("applies the trimestre filter on details.sm.history", () => {
+  it.each([
+    "trimestre",
+    "gravidez_planeada",
+    "consulta_pre_concepcional",
+    "alto_risco",
+  ] as const)("applies the %s filter on details.sm.history", (key) => {
     const query = makeQuery();
-    applyMGFFilters(query, { trimestre: "2t" });
-    expect(query.eq).toHaveBeenCalledWith("details->sm->history->>trimestre", "2t");
+    applyMGFFilters(query, { [key]: "sim" });
+    expect(query.eq).toHaveBeenCalledWith(`details->sm->history->>${key}`, "sim");
   });
 
   it.each(["colorectal_screening", "breast_screening"] as const)(

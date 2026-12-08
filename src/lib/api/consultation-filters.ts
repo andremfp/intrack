@@ -1,3 +1,5 @@
+import { SM_FILTER_KEYS } from "@/constants";
+
 /**
  * Single source of truth for the consultation filter shape.
  * Lives here (rather than in consultations.ts) to avoid a circular dependency:
@@ -31,8 +33,11 @@ export type ConsultationsFilters = {
   colorectal_screening?: string;
   breast_screening?: string;
   family_type?: string;
-  /** Saúde Materna trimestre (`sm.history.trimestre`). */
+  /** Saúde Materna fields, stored in `details.sm.history`. */
   trimestre?: string;
+  gravidez_planeada?: string;
+  consulta_pre_concepcional?: string;
+  alto_risco?: string;
   school_level?: string;
   profession?: string;
   professional_situation?: string;
@@ -230,9 +235,12 @@ export function applyMGFFilters<Q extends FilterableQuery>(
     q = q.eq("details->>breast_screening", filters.breast_screening);
   }
 
-  // Saúde Materna trimestre lives in the nested sm.history block
-  if (filters.trimestre) {
-    q = q.eq("details->sm->history->>trimestre", filters.trimestre);
+  // Saúde Materna fields live in the nested sm.history block
+  for (const key of SM_FILTER_KEYS) {
+    const value = filters[key];
+    if (value) {
+      q = q.eq(`details->sm->history->>${key}`, value);
+    }
   }
 
   // Age filtering — four unit conversions so the same year-range works

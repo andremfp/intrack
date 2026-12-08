@@ -218,6 +218,7 @@ export const MGF_SECTION_LABELS: Record<string, string> = {
   diagnosis: "Diagnóstico e Problemas",
   referral: "Referenciação",
   family_planning: "Planeamento Familiar",
+  maternal_health: "Saúde Materna",
   procedures: "Procedimentos e Notas",
 };
 
@@ -752,6 +753,17 @@ const EXAMS_SECTION: ConstultationTypeSection = {
 
 // Gestational age as "semanas+dias": 1-42 weeks, 0-6 days.
 // Leading zeros are rejected so the stored value is unambiguous.
+/**
+ * Saúde Materna fields that can be filtered. They live in `details.sm.history`
+ * (not in MGF_FIELDS) and are grouped in their own filter section.
+ */
+export const SM_FILTER_KEYS = [
+  "trimestre",
+  "gravidez_planeada",
+  "consulta_pre_concepcional",
+  "alto_risco",
+] as const;
+
 export const GESTATIONAL_AGE_PATTERN = /^(?:[1-9]|[1-3]\d|4[0-2])\+[0-6]$/;
 
 const YES_NO_UNKNOWN_OPTIONS = [
@@ -1143,7 +1155,7 @@ export const METRICS_CONSULTATIONS_ENABLED_FIELDS: FilterFieldType[] = [
   "polypharmacy",
   "alcohol",
   "drugs",
-  "trimestre",
+  ...SM_FILTER_KEYS,
 ];
 
 /**
