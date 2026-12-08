@@ -10,6 +10,8 @@ import {
   getBpControlLabel,
   getFieldLabel,
   getHtaOptionLabel,
+  getDmOptionLabel,
+  getHbA1cLabel,
   getImcLabel,
   getMedicationCountLabel,
   mapEnabledFieldsToDataFields,
@@ -408,6 +410,54 @@ export function ConsultationsTab({
               data={metrics.byHtaComplication}
               getKey={(item) => item.complication}
               getLabel={(key) => getHtaOptionLabel("complicacoes", key)}
+            />
+          </CollapsibleContent>
+        </Collapsible>
+      </div>
+      <div className="grid grid-cols-1 gap-3">
+        <Collapsible>
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="flex w-full items-center justify-between"
+            >
+              <span>Diabetes</span>
+              <ChevronDown className="h-4 w-4 transition-transform data-[state=open]:rotate-180" />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="mt-2 grid gap-3 grid-cols-1 lg:grid-cols-2">
+            <MetricCard
+              title="HbA1c"
+              info={METRICS_INFO.unitDmHbA1c}
+              data={metrics.byDmHbA1c}
+              getKey={(item) => item.bucket}
+              getLabel={getHbA1cLabel}
+            />
+            <MetricCard
+              title="Nº de Medicamentos"
+              info={METRICS_INFO.unitDm("por número de medicamentos")}
+              data={metrics.byDmMedicationCount}
+              getKey={(item) => item.bucket}
+              getLabel={getMedicationCountLabel}
+            />
+            <MetricCard
+              title="Medicamentos"
+              info={METRICS_INFO.unitDm(
+                "por medicamento (um utente pode tomar vários)"
+              )}
+              data={metrics.byDmMedication}
+              getKey={(item) => item.medication}
+              getLabel={(key) => getDmOptionLabel("medicamentos", key)}
+            />
+            <MetricCard
+              title="Complicações"
+              info={METRICS_INFO.unitDm(
+                "por complicação (um utente pode ter várias)"
+              )}
+              data={metrics.byDmComplication}
+              getKey={(item) => item.complication}
+              getLabel={(key) => getDmOptionLabel("complicacoes", key)}
             />
           </CollapsibleContent>
         </Collapsible>

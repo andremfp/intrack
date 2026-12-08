@@ -33,6 +33,10 @@ function renderTab() {
     byHtaMedicationCount: [{ bucket: "2", count: 2 }],
     byHtaMedication: [{ medication: "ieca", count: 2 }],
     byHtaComplication: [{ complication: "macrovascular", count: 1 }],
+    byDmHbA1c: [{ bucket: "gt8" as const, count: 2 }],
+    byDmMedicationCount: [{ bucket: "1", count: 2 }],
+    byDmMedication: [{ medication: "insulina", count: 2 }],
+    byDmComplication: [{ complication: "microvasculares", count: 1 }],
   };
   const props = {
     userId: "u1",
@@ -96,5 +100,15 @@ describe("ConsultationsTab", () => {
     expect(screen.getByText("2 medicamentos")).toBeInTheDocument();
     expect(screen.getByText("IECA")).toBeInTheDocument();
     expect(screen.getByText("Macrovasculares")).toBeInTheDocument();
+  });
+
+  it("shows the Diabetes cards with readable labels", () => {
+    renderTab();
+    fireEvent.click(screen.getByRole("button", { name: /Diabetes/ }));
+    expect(screen.getByText("HbA1c")).toBeInTheDocument();
+    expect(screen.getByText("> 8%")).toBeInTheDocument();
+    expect(screen.getByText("1 medicamento")).toBeInTheDocument();
+    expect(screen.getByText("Insulina")).toBeInTheDocument();
+    expect(screen.getByText("Microvasculares")).toBeInTheDocument();
   });
 });

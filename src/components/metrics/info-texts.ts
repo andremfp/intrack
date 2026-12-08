@@ -36,6 +36,11 @@ export const METRICS_INFO = {
     `Utentes (NOC) ${what}, na sua consulta mais recente com historial de HTA no período. Cada NOC conta uma só vez; NOC sem este registo não aparecem.`,
   unitHtaBp:
     "Utentes (NOC) por controlo da tensão arterial na sua consulta mais recente com historial de HTA no período: controlada (PAS ≤ 120 e PAD ≤ 70), não controlada (PAS ≥ 140 ou PAD ≥ 90), elevada nos restantes casos. Com apenas um valor registado, usa esse valor.",
+  // Diabetes cards: deduped by NOC over consultations with diabetes data.
+  unitDm: (what: string) =>
+    `Utentes (NOC) ${what}, na sua consulta mais recente com dados de Diabetes no período. Cada NOC conta uma só vez; NOC sem este registo não aparecem.`,
+  unitDmHbA1c:
+    "Utentes (NOC) por classe de HbA1c (≤ 6,5%, > 6,5% a ≤ 8%, > 8%) na sua consulta mais recente com dados de Diabetes no período. Cada NOC conta uma só vez; NOC sem HbA1c não aparecem.",
   referrals:
     "Conta cada referenciação registada. Uma consulta pode ter várias, por isso o total pode exceder o número de consultas.",
   icpc2:

@@ -43,6 +43,25 @@ export function getHtaOptionLabel(fieldKey: string, value: string): string {
   return field?.options?.find((o) => o.value === value)?.label ?? value;
 }
 
+// Label of a diabetes history option (medicamentos / complicacoes)
+export function getDmOptionLabel(fieldKey: string, value: string): string {
+  const section = MGF_CONSULTATION_TYPE_SECTIONS.dm?.find(
+    (s) => s.key === "history"
+  );
+  const field = section?.fields.find((f) => f.key === fieldKey);
+  return field?.options?.find((o) => o.value === value)?.label ?? value;
+}
+
+const HBA1C_LABELS: Record<string, string> = {
+  le65: "≤ 6,5%",
+  le8: "> 6,5% a ≤ 8%",
+  gt8: "> 8%",
+};
+
+export function getHbA1cLabel(key: string): string {
+  return HBA1C_LABELS[key] ?? key;
+}
+
 const BP_CONTROL_LABELS: Record<string, string> = {
   controlled: "Controlada (PAS ≤ 120 e PAD ≤ 70)",
   elevated: "Elevada",
