@@ -6,6 +6,7 @@ import {
   mapEnabledFieldsToDataFields,
 } from "@/components/metrics/helpers";
 import {
+  CONSULTATIONS_ENABLED_FIELDS,
   METRICS_CONSULTATIONS_ENABLED_FIELDS,
   METRICS_GENERAL_ENABLED_FIELDS,
 } from "@/constants";
@@ -70,6 +71,11 @@ describe("mapEnabledFieldsToDataFields", () => {
       "school_level",
       "profession",
       "vaccination_plan",
+      "functional_dependency",
+      "housing_context",
+      "social_vulnerability",
+      "caregiver",
+      "polypharmacy",
     ] as const;
 
     for (const field of singleFields) {
@@ -103,6 +109,23 @@ describe("getMetricsImplicitFilters", () => {
 
   it("returns no filters without a specialty", () => {
     expect(getMetricsImplicitFilters(undefined)).toEqual({});
+  });
+});
+
+describe("Idosos ≥ 65 filters are enabled in the table and the Unidade metrics tab", () => {
+  const ELDERLY = [
+    "functional_dependency",
+    "housing_context",
+    "social_vulnerability",
+    "caregiver",
+    "polypharmacy",
+  ];
+
+  it.each([
+    ["table", CONSULTATIONS_ENABLED_FIELDS],
+    ["Unidade metrics", METRICS_CONSULTATIONS_ENABLED_FIELDS],
+  ])("%s", (_name, fields) => {
+    for (const key of ELDERLY) expect(fields).toContain(key);
   });
 });
 

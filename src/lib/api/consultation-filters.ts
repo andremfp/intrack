@@ -22,6 +22,12 @@ export type ConsultationsFilters = {
   new_contraceptive?: string;
   cytology_done?: boolean;
   cytology_up_to_date?: string;
+  functional_dependency?: string;
+  housing_context?: string;
+  /** One option; matches consultations whose multi-select contains it. */
+  social_vulnerability?: string;
+  caregiver?: string;
+  polypharmacy?: string;
   family_type?: string;
   school_level?: string;
   profession?: string;
@@ -43,6 +49,7 @@ export interface FilterableQuery {
   or(filter: string): FilterableQuery;
   neq(column: string, value: unknown): FilterableQuery;
   ilike(column: string, pattern: string): FilterableQuery;
+  contains(column: string, value: unknown): FilterableQuery;
 }
 
 /**
@@ -182,6 +189,32 @@ export function applyMGFFilters<Q extends FilterableQuery>(
 
   if (filters.cytology_up_to_date) {
     q = q.eq("details->>cytology_up_to_date", filters.cytology_up_to_date);
+  }
+
+  // Idosos ≥ 65 card
+  if (filters.functional_dependency) {
+    q = q.eq("details->>functional_dependency", filters.functional_dependency);
+  }
+
+  if (filters.housing_context) {
+    q = q.eq("details->>housing_context", filters.housing_context);
+  }
+
+  // Stored as a JSON array. contains() needs a JSON string here: a JS array
+  // would be sent in Postgres array syntax ({a}), which jsonb rejects.
+  if (filters.social_vulnerability) {
+    q = q.contains(
+      "details->social_vulnerability",
+      JSON.stringify([filters.social_vulnerability])
+    );
+  }
+
+  if (filters.caregiver) {
+    q = q.eq("details->>caregiver", filters.caregiver);
+  }
+
+  if (filters.polypharmacy) {
+    q = q.eq("details->>polypharmacy", filters.polypharmacy);
   }
 
   // Age filtering — four unit conversions so the same year-range works
