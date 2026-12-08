@@ -5,7 +5,11 @@ import { Collapsible } from "@radix-ui/react-collapsible";
 import { CollapsibleTrigger } from "@radix-ui/react-collapsible";
 import { CollapsibleContent } from "@radix-ui/react-collapsible";
 import { MetricCard } from "../cards/metric-card";
-import { getFieldLabel, mapEnabledFieldsToDataFields } from "../helpers";
+import {
+  getBooleanLabel,
+  getFieldLabel,
+  mapEnabledFieldsToDataFields,
+} from "../helpers";
 import type { FilterUIConfig } from "@/components/filters/types";
 import { createFilterConfig } from "@/components/filters/helpers";
 import { METRICS_CONSULTATIONS_ENABLED_FIELDS } from "@/constants";
@@ -149,7 +153,7 @@ export function ConsultationsTab({
               info={METRICS_INFO.unitField}
               data={metrics.byOwnList}
               getKey={(item) => item.ownList}
-              getLabel={(key) => (key === "true" ? "Sim" : "Não")}
+              getLabel={getBooleanLabel}
             />
           </CollapsibleContent>
         </Collapsible>
@@ -217,21 +221,21 @@ export function ConsultationsTab({
               info={METRICS_INFO.unitField}
               data={metrics.byVaccinationPlan}
               getKey={(item) => item.vaccinationPlan}
-              getLabel={(key) => (key === "sim" ? "Sim" : "Não")}
+              getLabel={getBooleanLabel}
             />
             <MetricCard
-              title="Alcoól"
+              title="Álcool"
               info={METRICS_INFO.unitField}
               data={metrics.byAlcohol}
               getKey={(item) => item.alcohol}
-              getLabel={(key) => (key === "true" ? "Sim" : "Não")}
+              getLabel={getBooleanLabel}
             />
             <MetricCard
               title="Drogas"
               info={METRICS_INFO.unitField}
               data={metrics.byDrugs}
               getKey={(item) => item.drugs}
-              getLabel={(key) => (key === "true" ? "Sim" : "Não")}
+              getLabel={getBooleanLabel}
             />
           </CollapsibleContent>
         </Collapsible>
@@ -268,7 +272,7 @@ export function ConsultationsTab({
               info={METRICS_INFO.unitField}
               data={metrics.byCytologyDone}
               getKey={(item) => item.cytologyDone}
-              getLabel={(key) => (key === "true" ? "Sim" : "Não")}
+              getLabel={getBooleanLabel}
             />
             <MetricCard
               title="Citologia Actualizada"

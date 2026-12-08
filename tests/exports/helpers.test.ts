@@ -206,6 +206,47 @@ describe("mapConsultationsToExportTable — type-specific SM columns", () => {
     ]);
     expect(rows[0][headers.indexOf("SM - Semanas")]).toBeNull();
   });
+
+  it("exports the surveillance fields (option labels, numbers, IG)", () => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({
+        type: "SM",
+        details: {
+          type: "SM",
+          sm: {
+            history: {
+              trimestre: "1t",
+              ig_primeira_consulta: "8+3",
+              n_consultas_vigilancia: 6,
+              gravidez_planeada: "desconhecido",
+              consulta_pre_concepcional: "nao",
+              alto_risco: "sim",
+            },
+          },
+        },
+      }),
+    ]);
+    const cell = (header: string) => rows[0][headers.indexOf(header)];
+    expect(cell("SM - IG na 1ª Consulta")).toBe("8+3");
+    expect(cell("SM - Nº Consultas Vigilância")).toBe(6);
+    expect(cell("SM - Gravidez Planeada")).toBe("Desconhecido");
+    expect(cell("SM - Consulta Pré-Concepcional")).toBe("Não");
+    expect(cell("SM - Gravidez de Alto Risco")).toBe("Sim");
+  });
+
+  it("exports null for the surveillance fields when unset", () => {
+    const { headers, rows } = smTable(null);
+    for (const header of [
+      "SM - IG na 1ª Consulta",
+      "SM - Nº Consultas Vigilância",
+      "SM - Gravidez Planeada",
+      "SM - Consulta Pré-Concepcional",
+      "SM - Gravidez de Alto Risco",
+    ]) {
+      expect(headers.indexOf(header)).toBeGreaterThan(-1);
+      expect(rows[0][headers.indexOf(header)]).toBeNull();
+    }
+  });
 });
 
 describe("buildMetricsExportSheets — Presencial sheet (consultations tab)", () => {
@@ -327,6 +368,75 @@ describe("mapConsultationsToExportTable — citologia columns", () => {
   });
 });
 
+describe("buildMetricsExportSheets — citologia sheets", () => {
+  const sheets = buildMetricsExportSheets({
+    metrics: {
+      ...getEmptyMetrics(),
+      byCytologyDone: [
+        { cytologyDone: "true", count: 3 },
+        { cytologyDone: "false", count: 1 },
+      ],
+      byCytologyUpToDate: [{ cytologyUpToDate: "N/A", count: 2 }],
+    },
+    metadataRows: [],
+    activeTab: TAB_CONSTANTS.METRICS_SUB_TABS.CONSULTATIONS,
+  });
+
+  it("exports Realização Citologia counts as Sim/Não", () => {
+    const rows = sheets.find((s) => s.sheetName === "Realização Citologia")?.rows;
+    expect(rows).toContainEqual(["Sim", 3]);
+    expect(rows).toContainEqual(["Não", 1]);
+  });
+
+  it("exports Citologia Actualizada counts with option labels", () => {
+    const rows = sheets.find((s) => s.sheetName === "Citologia Actualizada")?.rows;
+    expect(rows).toContainEqual(["Não Aplicável", 2]);
+  });
+});
+
+describe("mapConsultationsToExportTable — IMC column", () => {
+  it("exports the IMC as a number under the IMC header", () => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ details: { imc: 24.5 } }),
+    ]);
+    expect(rows[0][headers.indexOf("IMC")]).toBe(24.5);
+  });
+
+  it("exports null when IMC is not filled", () => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ details: {} }),
+    ]);
+    expect(headers).toContain("IMC");
+    expect(rows[0][headers.indexOf("IMC")]).toBeNull();
+  });
+
+  it("re-imports: the IMC header maps back to the imc key", () => {
+    expect(mapHeaderToKey("IMC")).toBe("imc");
+  });
+});
+
+describe("export headers ↔ import mapping", () => {
+  // Every DM/HTA/SA/SM export column must be re-importable: its header maps to
+  // a key that resolves to a real section field of the same type. (SM Plano de
+  // Vigilância is left out: its hyphenated "plano-vigilancia" key can't be
+  // parsed yet.)
+  const { headers } = mapConsultationsToExportTable([]);
+  const typeSpecific = headers.filter(
+    (h) => /^(DM|HTA|SA|SM) - /.test(h) && h !== "SM - Plano de Vigilância"
+  );
+
+  it("has type-specific columns to check", () => {
+    expect(typeSpecific.length).toBeGreaterThan(0);
+  });
+
+  it.each(typeSpecific)("re-imports %s", (header) => {
+    const key = mapHeaderToKey(header);
+    expect(key).not.toBeNull();
+    const parsed = parseTypeSpecificKey(key as string);
+    expect(parsed?.typeKey).toBe(header.split(" - ")[0].toLowerCase());
+  });
+});
+
 describe("mapConsultationsToExportTable — Idosos ≥ 65 columns", () => {
   const col = (details: Record<string, string | string[]>, header: string) => {
     const { headers, rows } = mapConsultationsToExportTable([
@@ -407,32 +517,6 @@ describe("Idosos ≥ 65 — export → import round trip", () => {
   });
 });
 
-describe("buildMetricsExportSheets — citologia sheets", () => {
-  const sheets = buildMetricsExportSheets({
-    metrics: {
-      ...getEmptyMetrics(),
-      byCytologyDone: [
-        { cytologyDone: "true", count: 3 },
-        { cytologyDone: "false", count: 1 },
-      ],
-      byCytologyUpToDate: [{ cytologyUpToDate: "N/A", count: 2 }],
-    },
-    metadataRows: [],
-    activeTab: TAB_CONSTANTS.METRICS_SUB_TABS.CONSULTATIONS,
-  });
-
-  it("exports Realização Citologia counts as Sim/Não", () => {
-    const rows = sheets.find((s) => s.sheetName === "Realização Citologia")?.rows;
-    expect(rows).toContainEqual(["Sim", 3]);
-    expect(rows).toContainEqual(["Não", 1]);
-  });
-
-  it("exports Citologia Actualizada counts with option labels", () => {
-    const rows = sheets.find((s) => s.sheetName === "Citologia Actualizada")?.rows;
-    expect(rows).toContainEqual(["Não Aplicável", 2]);
-  });
-});
-
 describe("buildMetricsExportSheets — Idosos ≥ 65 sheets", () => {
   const sheets = buildMetricsExportSheets({
     metrics: {
@@ -465,24 +549,5 @@ describe("buildMetricsExportSheets — Idosos ≥ 65 sheets", () => {
       activeTab: TAB_CONSTANTS.METRICS_SUB_TABS.CONSULTATIONS,
     });
     expect(empty.find((s) => s.sheetName === "Cuidador")).toBeUndefined();
-  });
-});
-
-describe("export headers ↔ import mapping", () => {
-  // Every DM/HTA/SA export column must be re-importable: its header maps to a
-  // key that resolves to a real section field of the same type. (SM is left
-  // out: its hyphenated "plano-vigilancia" key can't be parsed yet.)
-  const { headers } = mapConsultationsToExportTable([]);
-  const typeSpecific = headers.filter((h) => /^(DM|HTA|SA) - /.test(h));
-
-  it("has type-specific columns to check", () => {
-    expect(typeSpecific.length).toBeGreaterThan(0);
-  });
-
-  it.each(typeSpecific)("re-imports %s", (header) => {
-    const key = mapHeaderToKey(header);
-    expect(key).not.toBeNull();
-    const parsed = parseTypeSpecificKey(key as string);
-    expect(parsed?.typeKey).toBe(header.split(" - ")[0].toLowerCase());
   });
 });

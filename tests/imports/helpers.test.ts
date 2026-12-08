@@ -175,6 +175,76 @@ describe("mapImportRowToConsultation — citologia", () => {
 });
 
 // ---------------------------------------------------------------------------
+// mapImportRowToConsultation — MGF number fields beyond process_number/age
+// ---------------------------------------------------------------------------
+
+describe("mapImportRowToConsultation — IMC", () => {
+  const map = (value: string | number) =>
+    mapImportRowToConsultation({ IMC: value }, ["IMC"], "user", "spec", "MGF", 1);
+
+  it("maps the IMC header to the imc field", () => {
+    expect(mapHeaderToKey("IMC")).toBe("imc");
+  });
+
+  it.each([
+    [24.5, 24.5],
+    ["24.5", 24.5],
+    [30, 30],
+  ])("stores %j as the number %s in details", (raw, expected) => {
+    expect((map(raw).details as Record<string, unknown>).imc).toBe(expected);
+  });
+
+  it("leaves imc unset for an empty cell", () => {
+    expect((map("").details as Record<string, unknown>).imc).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// mapImportRowToConsultation — SM surveillance selects
+// ---------------------------------------------------------------------------
+
+describe("mapImportRowToConsultation — SM surveillance selects", () => {
+  const history = (row: Record<string, string>) => {
+    const details = mapImportRowToConsultation(
+      row,
+      Object.keys(row),
+      "user",
+      "spec",
+      "MGF",
+      1,
+    ).details as { sm?: { history?: Record<string, unknown> } };
+    return details.sm?.history ?? {};
+  };
+
+  it.each([
+    ["Sim", "sim"],
+    ["Não", "nao"],
+    ["nao", "nao"],
+    ["Desconhecido", "desconhecido"],
+  ])("maps Gravidez Planeada %s to %s", (raw, expected) => {
+    expect(history({ "SM - Gravidez Planeada": raw }).gravidez_planeada).toBe(
+      expected,
+    );
+  });
+
+  it("maps Consulta Pré-Concepcional by label", () => {
+    expect(
+      history({ "SM - Consulta Pré-Concepcional": "Desconhecido" })
+        .consulta_pre_concepcional,
+    ).toBe("desconhecido");
+  });
+
+  it("ignores 'Desconhecido' for Gravidez de Alto Risco (Sim/Não only)", () => {
+    expect(
+      history({ "SM - Gravidez de Alto Risco": "Desconhecido" }).alto_risco,
+    ).toBeUndefined();
+    expect(
+      history({ "SM - Gravidez de Alto Risco": "Sim" }).alto_risco,
+    ).toBe("sim");
+  });
+});
+
+// ---------------------------------------------------------------------------
 // mapImportRowToConsultation — Idosos ≥ 65 fields
 // ---------------------------------------------------------------------------
 

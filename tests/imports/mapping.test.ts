@@ -13,6 +13,7 @@ import {
   parseTextList,
   validateLocationAndInternship,
 } from "@/imports/mapping";
+import { HEADER_TO_KEY_MAP } from "@/imports/constants";
 import type { ConsultationInsert } from "@/lib/api/consultations";
 
 // ---------------------------------------------------------------------------
@@ -39,9 +40,33 @@ describe("mapHeaderToKey", () => {
     expect(mapHeaderToKey("Tipologia de Familia")).toBe("family_type");
   });
 
+  it("maps every accented header from its unaccented, upper and lower case forms", () => {
+    // Guards the rule for all fields, including Álcool (no explicit aliases).
+    const accented = Object.keys(HEADER_TO_KEY_MAP).filter(
+      (h) => h !== h.normalize("NFD").replace(/\p{Diacritic}/gu, ""),
+    );
+    expect(accented).toContain("Álcool");
+    for (const header of accented) {
+      const plain = header.normalize("NFD").replace(/\p{Diacritic}/gu, "");
+      expect(mapHeaderToKey(plain)).toBe(HEADER_TO_KEY_MAP[header]);
+      expect(mapHeaderToKey(plain.toUpperCase())).toBe(HEADER_TO_KEY_MAP[header]);
+      expect(mapHeaderToKey(header.toLowerCase())).toBe(HEADER_TO_KEY_MAP[header]);
+    }
+  });
+
   it("maps type-specific headers to their nested key", () => {
     expect(mapHeaderToKey("SM - Trimestre")).toBe("sm_history_trimestre");
     expect(mapHeaderToKey("SM - Semanas")).toBe("sm_history_semanas");
+  });
+
+  it("maps the SM surveillance headers (accented and plain)", () => {
+    expect(mapHeaderToKey("SM - IG na 1ª Consulta")).toBe("sm_history_ig_primeira_consulta");
+    expect(mapHeaderToKey("SM - Nº Consultas Vigilância")).toBe("sm_history_n_consultas_vigilancia");
+    expect(mapHeaderToKey("SM - Nº Consultas Vigilancia")).toBe("sm_history_n_consultas_vigilancia");
+    expect(mapHeaderToKey("SM - Gravidez Planeada")).toBe("sm_history_gravidez_planeada");
+    expect(mapHeaderToKey("SM - Consulta Pré-Concepcional")).toBe("sm_history_consulta_pre_concepcional");
+    expect(mapHeaderToKey("SM - Consulta Pre-Concepcional")).toBe("sm_history_consulta_pre_concepcional");
+    expect(mapHeaderToKey("SM - Gravidez de Alto Risco")).toBe("sm_history_alto_risco");
   });
 
   it("returns null for an unknown header", () => {
@@ -223,6 +248,19 @@ describe("parseNumber", () => {
   it("parses a numeric string", () => {
     expect(parseNumber("42")).toBe(42);
     expect(parseNumber("  7  ")).toBe(7);
+  });
+
+  it("parses a decimal comma (pt-PT spreadsheets)", () => {
+    expect(parseNumber("24,5")).toBe(24.5);
+    expect(parseNumber(" 7,25 ")).toBe(7.25);
+    expect(parseNumber("-0,5")).toBe(-0.5);
+    expect(parseNumber("24.5")).toBe(24.5);
+  });
+
+  it("returns null for ambiguous or malformed separators", () => {
+    expect(parseNumber("1,234,5")).toBeNull();
+    expect(parseNumber("1,2.3")).toBeNull();
+    expect(parseNumber(",")).toBeNull();
   });
 
   it("returns null for non-numeric strings", () => {

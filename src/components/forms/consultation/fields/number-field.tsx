@@ -21,6 +21,13 @@ export function NumberField({
   const isInvalid = Boolean(errorMessage);
   const stringValue = typeof value === "string" ? value : "";
   const required = isRequired ?? field.requiredWhen === "always";
+  // Spinner/keyboard hints only: validation runs in getNumberRangeError (the form is noValidate)
+  const hasDecimals = field.decimals !== undefined && field.decimals > 0;
+  const step = field.integer
+    ? 1
+    : hasDecimals
+      ? Number((10 ** -field.decimals!).toFixed(field.decimals))
+      : undefined;
 
   return (
     <div className="space-y-2">
@@ -34,7 +41,8 @@ export function NumberField({
           type="number"
           min={field.min}
           max={field.max}
-          step={field.integer ? 1 : undefined}
+          step={step}
+          inputMode={hasDecimals ? "decimal" : undefined}
           value={stringValue}
           onChange={(e) => onUpdate(e.target.value)}
           placeholder={field.placeholder}

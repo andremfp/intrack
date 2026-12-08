@@ -486,7 +486,7 @@ export function generatePrettyFilterLabel(
     case "cytology_done":
       return `Realização Citologia: ${value ? "Sim" : "Não"}`;
     case "alcohol":
-      return `Alcoól: ${value ? "Sim" : "Não"}`;
+      return `Álcool: ${value ? "Sim" : "Não"}`;
     case "drugs":
       return `Drogas: ${value ? "Sim" : "Não"}`;
     default: {

@@ -367,6 +367,27 @@ describe("validateImportRow — number range fields (min/max/integer)", () => {
   });
 });
 
+describe("validateImportRow — IMC (0–50, max 1 decimal)", () => {
+  const imcRow = (value: unknown) => ({
+    location: "unidade",
+    details: { imc: value },
+  });
+
+  it.each([0, 24, 24.5, 50])("accepts %s", (value) => {
+    expect(has(validate(imcRow(value)), "imc")).toBe(false);
+  });
+
+  it.each([24.55, 51, -1])("flags %s", (value) => {
+    expect(has(validate(imcRow(value)), "imc", /1 casa decimal entre 0 e 50/)).toBe(
+      true,
+    );
+  });
+
+  it("does not flag an empty value — the field is optional", () => {
+    expect(has(validate(imcRow(null)), "imc")).toBe(false);
+  });
+});
+
 describe("validateImportRow — fixed-format fields (pattern)", () => {
   // Type-specific values live nested under details[type][section][field].
   function smRow(semanas: unknown) {
@@ -408,6 +429,48 @@ describe("validateImportRow — fixed-format fields (pattern)", () => {
       details: { type: "SA", sm: { history: { semanas: "30x5" } } },
     };
     expect(has(validate(row), "semanas")).toBe(false);
+  });
+});
+
+describe("validateImportRow — SM surveillance fields", () => {
+  function smField(key: string, value: unknown) {
+    return {
+      location: "unidade",
+      sex: "f",
+      details: { type: "SM", sm: { history: { trimestre: "1t", [key]: value } } },
+    };
+  }
+
+  it.each(["1+0", "8+3", "42+6"])("accepts IG na 1ª Consulta %s", (value) => {
+    expect(has(validate(smField("ig_primeira_consulta", value)), "ig_primeira_consulta")).toBe(false);
+  });
+
+  it.each(["0+0", "43+0", "8x3", "08+3"])("flags IG na 1ª Consulta %s", (value) => {
+    expect(
+      has(validate(smField("ig_primeira_consulta", value)), "ig_primeira_consulta", /formato/i),
+    ).toBe(true);
+  });
+
+  it.each([0, 6, 50])("accepts Nº Consultas Vigilância %s", (value) => {
+    expect(has(validate(smField("n_consultas_vigilancia", value)), "n_consultas_vigilancia")).toBe(false);
+  });
+
+  it.each([-1, 51, 2.5])("flags Nº Consultas Vigilância %s", (value) => {
+    expect(
+      has(validate(smField("n_consultas_vigilancia", value)), "n_consultas_vigilancia", /inteiro entre 0 e 50/),
+    ).toBe(true);
+  });
+
+  it("does not flag empty values — the fields are optional", () => {
+    for (const key of [
+      "ig_primeira_consulta",
+      "n_consultas_vigilancia",
+      "gravidez_planeada",
+      "consulta_pre_concepcional",
+      "alto_risco",
+    ]) {
+      expect(has(validate(smField(key, null)), key)).toBe(false);
+    }
   });
 });
 

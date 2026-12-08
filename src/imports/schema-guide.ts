@@ -145,6 +145,17 @@ const FIELD_DOCUMENTATION: Record<
     validationRules: ["Deve corresponder a uma opção válida se preenchido"],
     notes: "Campo opcional para histórico clínico",
   },
+  imc: {
+    description: "Índice de massa corporal (IMC), sem unidade",
+    acceptedFormats: ["Número"],
+    examples: ["24.5", "30"],
+    validationRules: [
+      "Deve ser um número válido",
+      "Entre 0 e 50 (inclusive)",
+      "No máximo 1 casa decimal",
+    ],
+    notes: "Campo opcional para histórico clínico",
+  },
   chronic_diseases: {
     description: "Lista de doenças crónicas do paciente",
     acceptedFormats: ["Texto separado por ponto e vírgula"],

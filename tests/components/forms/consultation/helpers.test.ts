@@ -9,6 +9,7 @@ import type { FormValues } from "@/hooks/consultations/types";
 import {
   ELDERLY_MIN_AGE_YEARS,
   MGF_FIELDS,
+  MGF_CONSULTATION_TYPE_SECTIONS,
   isElderlyAge,
   type FieldRuleContext,
   type SpecialtyField,
@@ -258,6 +259,144 @@ describe("validateForm — number range fields", () => {
       ultima_pas: "999",
     });
     expect(validateForm(formValues, [], "some-id")).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// validateForm — IMC (História Clínica): 0–50, at most 1 decimal place
+// ---------------------------------------------------------------------------
+
+describe("validateForm — IMC", () => {
+  // Only the real IMC definition, so unrelated required MGF fields don't interfere
+  const imcFields = MGF_FIELDS.filter((f) => f.key === "imc");
+  const build = (imc: string) =>
+    makeFormValues({ location: "unidade", type: "PF", imc });
+
+  it.each(["0", "24", "24.5", "50"])("accepts %s", (value) => {
+    expect(validateForm(build(value), imcFields, "some-id")).toBeNull();
+  });
+
+  it.each(["24.55", "51", "-1"])("rejects %s", (value) => {
+    expect(validateForm(build(value), imcFields, "some-id")).toEqual(
+      expect.objectContaining({
+        key: "imc",
+        message: "O campo IMC deve ser um número com até 1 casa decimal entre 0 e 50.",
+      }),
+    );
+  });
+
+  it("accepts an empty value — the field is optional", () => {
+    expect(validateForm(build(""), imcFields, "some-id")).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// validateForm — Saúde Materna surveillance fields
+// ---------------------------------------------------------------------------
+
+describe("validateForm — SM surveillance fields", () => {
+  const build = (key: string, value: string) =>
+    makeFormValues({
+      location: "unidade",
+      sex: "f",
+      type: "SM",
+      trimestre: "1t",
+      [key]: value,
+    });
+
+  describe("ig_primeira_consulta (semanas+dias)", () => {
+    it.each(["1+0", "8+3", "42+6"])("accepts %s", (value) => {
+      expect(
+        validateForm(build("ig_primeira_consulta", value), [], "some-id"),
+      ).toBeNull();
+    });
+
+    it.each(["0+0", "43+0", "8+7", "08+3", "8x3", "8"])(
+      "rejects %s",
+      (value) => {
+        expect(
+          validateForm(build("ig_primeira_consulta", value), [], "some-id"),
+        ).toEqual(
+          expect.objectContaining({
+            key: "ig_primeira_consulta",
+            message: expect.stringMatching(/IG na 1ª consulta/i),
+          }),
+        );
+      },
+    );
+
+    it("accepts an empty value — the field is optional", () => {
+      expect(
+        validateForm(build("ig_primeira_consulta", ""), [], "some-id"),
+      ).toBeNull();
+    });
+  });
+
+  describe("n_consultas_vigilancia (whole number 0–50)", () => {
+    it.each(["0", "6", "50"])("accepts %s", (value) => {
+      expect(
+        validateForm(build("n_consultas_vigilancia", value), [], "some-id"),
+      ).toBeNull();
+    });
+
+    it.each(["-1", "51", "2.5"])("rejects %s", (value) => {
+      expect(
+        validateForm(build("n_consultas_vigilancia", value), [], "some-id"),
+      ).toEqual(
+        expect.objectContaining({
+          key: "n_consultas_vigilancia",
+          message: expect.stringMatching(/inteiro entre 0 e 50/),
+        }),
+      );
+    });
+
+    it("accepts an empty value — the field is optional", () => {
+      expect(
+        validateForm(build("n_consultas_vigilancia", ""), [], "some-id"),
+      ).toBeNull();
+    });
+  });
+
+  it("skips the checks when the card is hidden (sex = m)", () => {
+    const formValues = makeFormValues({
+      location: "unidade",
+      sex: "m",
+      type: "SM",
+      ig_primeira_consulta: "8x3",
+      n_consultas_vigilancia: "99",
+    });
+    expect(validateForm(formValues, [], "some-id")).toBeNull();
+  });
+});
+
+describe("MGF SM history card — select fields", () => {
+  const smFields = () => {
+    const section = MGF_CONSULTATION_TYPE_SECTIONS.sm.find(
+      (s) => s.key === "history",
+    );
+    return section?.fields ?? [];
+  };
+  const optionValues = (key: string) =>
+    smFields()
+      .find((f) => f.key === key)
+      ?.options?.map((o) => o.value);
+
+  it.each(["gravidez_planeada", "consulta_pre_concepcional"])(
+    "%s offers sim / nao / desconhecido",
+    (key) => {
+      expect(optionValues(key)).toEqual(["sim", "nao", "desconhecido"]);
+    },
+  );
+
+  it("alto_risco offers sim / nao only", () => {
+    expect(optionValues("alto_risco")).toEqual(["sim", "nao"]);
+  });
+
+  it("keeps the new fields optional (only Trimestre is required)", () => {
+    const required = smFields()
+      .filter((f) => f.requiredWhen)
+      .map((f) => f.key);
+    expect(required).toEqual(["trimestre"]);
   });
 });
 

@@ -121,6 +121,8 @@ export interface SpecialtyField {
   max?: number;
   /** "number" fields: reject decimals. */
   integer?: boolean;
+  /** "number" fields: maximum number of decimal places (e.g. 1 for 24.5). */
+  decimals?: number;
   section?: string; // Optional section grouping for UI organization
   mainLocation?: string; // Main location for specialty (used for general metrics tab)
   multiple?: boolean; // For code-search fields: true = multiple selection, false/undefined = single selection
@@ -518,6 +520,16 @@ export const MGF_FIELDS: SpecialtyField[] = [
     type: "boolean",
     section: "clinical_history",
   },
+  // Body mass index (kg/m², no unit shown)
+  {
+    key: "imc",
+    label: "IMC",
+    type: "number",
+    min: 0,
+    max: 50,
+    decimals: 1,
+    section: "clinical_history",
+  },
   {
     key: "chronic_diseases",
     label: "Doenças Crónicas",
@@ -693,6 +705,16 @@ const EXAMS_SECTION: ConstultationTypeSection = {
   ],
 };
 
+// Gestational age as "semanas+dias": 1-42 weeks, 0-6 days.
+// Leading zeros are rejected so the stored value is unambiguous.
+const GESTATIONAL_AGE_PATTERN = /^(?:[1-9]|[1-3]\d|4[0-2])\+[0-6]$/;
+
+const YES_NO_UNKNOWN_OPTIONS = [
+  { value: "sim", label: "Sim" },
+  { value: "nao", label: "Não" },
+  { value: "desconhecido", label: "Desconhecido" },
+];
+
 const HTA_HISTORY_SECTION: ConstultationTypeSection = {
   key: "hta_history",
   label: "Hipertensão Arterial - Historial",
@@ -839,11 +861,48 @@ export const MGF_CONSULTATION_TYPE_SECTIONS: Record<
           label: "Semanas",
           type: "text",
           placeholder: "30+5",
-          // Gestational age as "semanas+dias": 1-42 weeks, 0-6 days.
-          // Leading zeros are rejected so the stored value is unambiguous.
-          pattern: /^(?:[1-9]|[1-3]\d|4[0-2])\+[0-6]$/,
+          pattern: GESTATIONAL_AGE_PATTERN,
           patternMessage:
             "As semanas devem ter o formato semanas+dias, ex: 30+5 (1 a 42 semanas, 0 a 6 dias).",
+        },
+        {
+          key: "ig_primeira_consulta",
+          label: "IG na 1ª Consulta",
+          type: "text",
+          placeholder: "8+3",
+          pattern: GESTATIONAL_AGE_PATTERN,
+          patternMessage:
+            "A IG na 1ª consulta deve ter o formato semanas+dias, ex: 8+3 (1 a 42 semanas, 0 a 6 dias).",
+        },
+        // Number of surveillance visits so far, whole number 0–50 (no unit)
+        {
+          key: "n_consultas_vigilancia",
+          label: "Nº Consultas Vigilância",
+          type: "number",
+          min: 0,
+          max: 50,
+          integer: true,
+        },
+        {
+          key: "gravidez_planeada",
+          label: "Gravidez Planeada",
+          type: "select",
+          options: YES_NO_UNKNOWN_OPTIONS,
+        },
+        {
+          key: "consulta_pre_concepcional",
+          label: "Consulta Pré-Concepcional",
+          type: "select",
+          options: YES_NO_UNKNOWN_OPTIONS,
+        },
+        {
+          key: "alto_risco",
+          label: "Gravidez de Alto Risco",
+          type: "select",
+          options: [
+            { value: "sim", label: "Sim" },
+            { value: "nao", label: "Não" },
+          ],
         },
         {
           key: "plano-vigilancia",
