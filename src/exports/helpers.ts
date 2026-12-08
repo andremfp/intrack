@@ -211,7 +211,20 @@ interface ExportColumnConfig {
 // Numbers stay numeric in the sheet; non-numeric leftovers fall back to text.
 function formatNumberCell(value: unknown): ConsultationExportCell {
   if (typeof value === "number") return value;
-  return value ? Number(value) || String(value) : null;
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(value);
+  // 0 is a valid value (e.g. zero surveillance visits), so test finiteness, not truthiness.
+  return Number.isFinite(parsed) ? parsed : String(value);
+}
+
+// Formats a Saúde Materna history select as its option label.
+function smHistorySelectFormatter(fieldKey: string) {
+  return (value: unknown): ConsultationExportCell => {
+    const field = MGF_CONSULTATION_TYPE_SECTIONS.sm
+      ?.find((s) => s.key === "history")
+      ?.fields.find((f) => f.key === fieldKey);
+    return formatWithOptions(field, value);
+  };
 }
 
 const EXPORT_COLUMNS: ExportColumnConfig[] = [
@@ -747,12 +760,7 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
     typeKey: "sm",
     sectionKey: "history",
     fieldKey: "trimestre",
-    formatter: (value) => {
-      const field = MGF_CONSULTATION_TYPE_SECTIONS.sm?.[0]?.fields?.find(
-        (f) => f.key === "trimestre"
-      );
-      return formatWithOptions(field, value);
-    },
+    formatter: smHistorySelectFormatter("trimestre"),
   },
   {
     key: "sm_history_semanas",
@@ -762,6 +770,51 @@ const EXPORT_COLUMNS: ExportColumnConfig[] = [
     sectionKey: "history",
     fieldKey: "semanas",
     formatter: (value) => (value ? String(value) : null),
+  },
+  {
+    key: "sm_history_ig_primeira_consulta",
+    header: "SM - IG na 1ª Consulta",
+    source: "type_specific",
+    typeKey: "sm",
+    sectionKey: "history",
+    fieldKey: "ig_primeira_consulta",
+    formatter: (value) => (value ? String(value) : null),
+  },
+  {
+    key: "sm_history_n_consultas_vigilancia",
+    header: "SM - Nº Consultas Vigilância",
+    source: "type_specific",
+    typeKey: "sm",
+    sectionKey: "history",
+    fieldKey: "n_consultas_vigilancia",
+    formatter: formatNumberCell,
+  },
+  {
+    key: "sm_history_gravidez_planeada",
+    header: "SM - Gravidez Planeada",
+    source: "type_specific",
+    typeKey: "sm",
+    sectionKey: "history",
+    fieldKey: "gravidez_planeada",
+    formatter: smHistorySelectFormatter("gravidez_planeada"),
+  },
+  {
+    key: "sm_history_consulta_pre_concepcional",
+    header: "SM - Consulta Pré-Concepcional",
+    source: "type_specific",
+    typeKey: "sm",
+    sectionKey: "history",
+    fieldKey: "consulta_pre_concepcional",
+    formatter: smHistorySelectFormatter("consulta_pre_concepcional"),
+  },
+  {
+    key: "sm_history_alto_risco",
+    header: "SM - Gravidez de Alto Risco",
+    source: "type_specific",
+    typeKey: "sm",
+    sectionKey: "history",
+    fieldKey: "alto_risco",
+    formatter: smHistorySelectFormatter("alto_risco"),
   },
   {
     key: "sm_history_plano_vigilancia",

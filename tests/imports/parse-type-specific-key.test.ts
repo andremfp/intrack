@@ -101,6 +101,19 @@ describe("parseTypeSpecificKey", () => {
     });
   });
 
+  it("parses SM history field keys that contain underscores", () => {
+    expect(parseTypeSpecificKey("sm_history_n_consultas_vigilancia")).toEqual({
+      typeKey: "sm",
+      sectionKey: "history",
+      fieldKey: "n_consultas_vigilancia",
+    });
+    expect(parseTypeSpecificKey("sm_history_consulta_pre_concepcional")).toEqual({
+      typeKey: "sm",
+      sectionKey: "history",
+      fieldKey: "consulta_pre_concepcional",
+    });
+  });
+
   it("parses a valid SA exams key", () => {
     // "sa" shares the same section structure as "hta" (exams + history)
     expect(parseTypeSpecificKey("sa_exams_creatinina")).toEqual({

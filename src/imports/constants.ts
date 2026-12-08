@@ -147,6 +147,13 @@ export const HEADER_TO_KEY_MAP: Record<string, string> = {
   // Type-specific fields: SM (Saúde Materna)
   "SM - Trimestre": "sm_history_trimestre",
   "SM - Semanas": "sm_history_semanas",
+  "SM - IG na 1ª Consulta": "sm_history_ig_primeira_consulta",
+  "SM - Nº Consultas Vigilância": "sm_history_n_consultas_vigilancia",
+  "SM - Nº Consultas Vigilancia": "sm_history_n_consultas_vigilancia",
+  "SM - Gravidez Planeada": "sm_history_gravidez_planeada",
+  "SM - Consulta Pré-Concepcional": "sm_history_consulta_pre_concepcional",
+  "SM - Consulta Pre-Concepcional": "sm_history_consulta_pre_concepcional",
+  "SM - Gravidez de Alto Risco": "sm_history_alto_risco",
   "SM - Plano de Vigilância": "sm_history_plano_vigilancia",
   "SM - Plano de Vigilancia": "sm_history_plano_vigilancia",
   "SM - Complicações": "sm_history_complicacoes",
