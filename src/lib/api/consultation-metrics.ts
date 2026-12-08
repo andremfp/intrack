@@ -1,6 +1,11 @@
 import type { Tables } from "@/schema";
 import { MGF_FIELDS, ageToYears } from "@/constants";
 import { latestPerNoc } from "./consultation-metrics-latest";
+import {
+  calculateHtaMetrics,
+  getEmptyHtaMetrics,
+  type HtaMetrics,
+} from "./consultation-metrics-hta";
 
 // Use schema type directly to avoid a circular dependency with consultations.ts.
 // Structurally identical to ConsultationMGF exported from consultations.ts.
@@ -20,7 +25,7 @@ const SCREENING_VALUES = ["sim", "nao", "N/A"] as const;
 /** Consultation type "Acto Médico": non-presential AM are not phone calls. */
 const MEDICAL_ACT_TYPE = "AM";
 
-export interface ConsultationMetrics {
+export interface ConsultationMetrics extends HtaMetrics {
   totalConsultations: number;
   /** Distinct NOCs (rows without a NOC count individually). */
   totalPatients: number;
@@ -105,6 +110,7 @@ export function getEmptyMetrics(): ConsultationMetrics {
     byProblems: [],
     byNewDiagnosis: [],
     byReferral: [],
+    ...getEmptyHtaMetrics(),
   };
 }
 
@@ -113,7 +119,7 @@ export function getEmptyMetrics(): ConsultationMetrics {
  * own list, diagnoses, problems, referrals) count every consultation.
  * Patient-level metrics (sex, age, demographics, habits, planeamento familiar,
  * Idosos) count each NOC once, using its latest consultation in the filtered
- * window.
+ * window. HTA metrics dedupe over the consultations that carry HTA history.
  */
 export function calculateMetrics(
   consultations: ConsultationMGFRow[]
@@ -661,5 +667,6 @@ byVaccinationPlan,
     byProblems,
     byNewDiagnosis,
     byReferral,
+    ...calculateHtaMetrics(consultations),
   };
 }

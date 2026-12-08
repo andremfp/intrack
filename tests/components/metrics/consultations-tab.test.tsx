@@ -29,6 +29,10 @@ function renderTab() {
     ],
     byColorectalScreening: [{ colorectalScreening: "sim", count: 2 }],
     byBreastScreening: [{ breastScreening: "N/A", count: 1 }],
+    byHtaBpControl: [{ control: "uncontrolled" as const, count: 2 }],
+    byHtaMedicationCount: [{ bucket: "2", count: 2 }],
+    byHtaMedication: [{ medication: "ieca", count: 2 }],
+    byHtaComplication: [{ complication: "macrovascular", count: 1 }],
   };
   const props = {
     userId: "u1",
@@ -81,5 +85,16 @@ describe("ConsultationsTab", () => {
     expect(screen.getByText("Normal (18,5–24,9)")).toBeInTheDocument();
     expect(screen.getByText("Obesidade (≥ 30)")).toBeInTheDocument();
     expect(screen.getByText("Não Aplicável")).toBeInTheDocument();
+  });
+
+  it("shows the HTA cards with readable labels", () => {
+    renderTab();
+    fireEvent.click(screen.getByRole("button", { name: /Hipertensão Arterial/ }));
+    expect(screen.getByText("Controlo Tensional")).toBeInTheDocument();
+    expect(screen.getByText("Nº de Medicamentos")).toBeInTheDocument();
+    expect(screen.getByText("Não controlada (PAS ≥ 140 ou PAD ≥ 90)")).toBeInTheDocument();
+    expect(screen.getByText("2 medicamentos")).toBeInTheDocument();
+    expect(screen.getByText("IECA")).toBeInTheDocument();
+    expect(screen.getByText("Macrovasculares")).toBeInTheDocument();
   });
 });

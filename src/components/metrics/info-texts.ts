@@ -30,6 +30,12 @@ export const METRICS_INFO = {
     "Utentes (NOC) com IMC registado na sua consulta mais recente no período, por classe da OMS. Cada NOC conta uma só vez.",
   unitScreening: (field: string) =>
     `Utentes (NOC) dos 40 aos 76 anos com registo de “${field}” na sua consulta mais recente no período. Cada NOC conta uma só vez.`,
+  // HTA cards: deduped by NOC over consultations with HTA history
+  // (Hipertensão Arterial, Saúde do Adulto and Diabetes).
+  unitHta: (what: string) =>
+    `Utentes (NOC) ${what}, na sua consulta mais recente com historial de HTA no período. Cada NOC conta uma só vez; NOC sem este registo não aparecem.`,
+  unitHtaBp:
+    "Utentes (NOC) por controlo da tensão arterial na sua consulta mais recente com historial de HTA no período: controlada (PAS ≤ 120 e PAD ≤ 70), não controlada (PAS ≥ 140 ou PAD ≥ 90), elevada nos restantes casos. Com apenas um valor registado, usa esse valor.",
   referrals:
     "Conta cada referenciação registada. Uma consulta pode ter várias, por isso o total pode exceder o número de consultas.",
   icpc2:

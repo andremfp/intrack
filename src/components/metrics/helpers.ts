@@ -1,4 +1,8 @@
-import { MGF_FIELDS, getSpecialtyMainLocation } from "@/constants";
+import {
+  MGF_CONSULTATION_TYPE_SECTIONS,
+  MGF_FIELDS,
+  getSpecialtyMainLocation,
+} from "@/constants";
 import type { Specialty } from "@/lib/api/specialties";
 import type { ConsultationMetrics } from "@/lib/api/consultations";
 
@@ -28,6 +32,29 @@ const IMC_LABELS: Record<string, string> = {
 
 export function getImcLabel(key: string): string {
   return IMC_LABELS[key] ?? key;
+}
+
+// Label of an HTA history option (medicamentos / complicacoes)
+export function getHtaOptionLabel(fieldKey: string, value: string): string {
+  const section = MGF_CONSULTATION_TYPE_SECTIONS.hta?.find(
+    (s) => s.key === "history"
+  );
+  const field = section?.fields.find((f) => f.key === fieldKey);
+  return field?.options?.find((o) => o.value === value)?.label ?? value;
+}
+
+const BP_CONTROL_LABELS: Record<string, string> = {
+  controlled: "Controlada (PAS ≤ 120 e PAD ≤ 70)",
+  elevated: "Elevada",
+  uncontrolled: "Não controlada (PAS ≥ 140 ou PAD ≥ 90)",
+};
+
+export function getBpControlLabel(key: string): string {
+  return BP_CONTROL_LABELS[key] ?? key;
+}
+
+export function getMedicationCountLabel(key: string): string {
+  return key === "0" ? "Sem medicação" : `${key} medicamento${key === "1" ? "" : "s"}`;
 }
 
 // Boolean metrics are keyed "true"/"false" by the metrics API

@@ -7,8 +7,11 @@ import { CollapsibleContent } from "@radix-ui/react-collapsible";
 import { MetricCard } from "../cards/metric-card";
 import {
   getBooleanLabel,
+  getBpControlLabel,
   getFieldLabel,
+  getHtaOptionLabel,
   getImcLabel,
+  getMedicationCountLabel,
   mapEnabledFieldsToDataFields,
 } from "../helpers";
 import type { FilterUIConfig } from "@/components/filters/types";
@@ -357,6 +360,54 @@ export function ConsultationsTab({
               data={metrics.byPolypharmacy}
               getKey={(item) => item.polypharmacy}
               getLabel={(key) => getFieldLabel("polypharmacy", key)}
+            />
+          </CollapsibleContent>
+        </Collapsible>
+      </div>
+      <div className="grid grid-cols-1 gap-3">
+        <Collapsible>
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="flex w-full items-center justify-between"
+            >
+              <span>Hipertensão Arterial</span>
+              <ChevronDown className="h-4 w-4 transition-transform data-[state=open]:rotate-180" />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="mt-2 grid gap-3 grid-cols-1 lg:grid-cols-2">
+            <MetricCard
+              title="Controlo Tensional"
+              info={METRICS_INFO.unitHtaBp}
+              data={metrics.byHtaBpControl}
+              getKey={(item) => item.control}
+              getLabel={getBpControlLabel}
+            />
+            <MetricCard
+              title="Nº de Medicamentos"
+              info={METRICS_INFO.unitHta("por número de medicamentos")}
+              data={metrics.byHtaMedicationCount}
+              getKey={(item) => item.bucket}
+              getLabel={getMedicationCountLabel}
+            />
+            <MetricCard
+              title="Medicamentos"
+              info={METRICS_INFO.unitHta(
+                "por medicamento (um utente pode tomar vários)"
+              )}
+              data={metrics.byHtaMedication}
+              getKey={(item) => item.medication}
+              getLabel={(key) => getHtaOptionLabel("medicamentos", key)}
+            />
+            <MetricCard
+              title="Complicações"
+              info={METRICS_INFO.unitHta(
+                "por complicação (um utente pode ter várias)"
+              )}
+              data={metrics.byHtaComplication}
+              getKey={(item) => item.complication}
+              getLabel={(key) => getHtaOptionLabel("complicacoes", key)}
             />
           </CollapsibleContent>
         </Collapsible>
