@@ -280,6 +280,57 @@ export function ConsultationsTab({
           </CollapsibleContent>
         </Collapsible>
       </div>
+      <div className="grid gap-3 grid-cols-1 lg:grid-cols-2">
+        <Collapsible className="lg:col-span-2">
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="flex w-full items-center justify-between"
+            >
+              <span>Idosos ≥ 65</span>
+              <ChevronDown className="h-4 w-4 transition-transform data-[state=open]:rotate-180" />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="mt-2 grid gap-3 grid-cols-1 lg:grid-cols-2">
+            <MetricCard
+              title="Grau Dependência Funcional"
+              info={METRICS_INFO.unitField}
+              data={metrics.byFunctionalDependency}
+              getKey={(item) => item.functionalDependency}
+              getLabel={(key) => getFieldLabel("functional_dependency", key)}
+            />
+            <MetricCard
+              title="Contexto Habitacional"
+              info={METRICS_INFO.unitField}
+              data={metrics.byHousingContext}
+              getKey={(item) => item.housingContext}
+              getLabel={(key) => getFieldLabel("housing_context", key)}
+            />
+            <MetricCard
+              title="Vulnerabilidade Social"
+              info={METRICS_INFO.unitField}
+              data={metrics.bySocialVulnerability}
+              getKey={(item) => item.socialVulnerability}
+              getLabel={(key) => getFieldLabel("social_vulnerability", key)}
+            />
+            <MetricCard
+              title="Cuidador"
+              info={METRICS_INFO.unitField}
+              data={metrics.byCaregiver}
+              getKey={(item) => item.caregiver}
+              getLabel={(key) => getFieldLabel("caregiver", key)}
+            />
+            <MetricCard
+              title="Polimedicação"
+              info={METRICS_INFO.unitField}
+              data={metrics.byPolypharmacy}
+              getKey={(item) => item.polypharmacy}
+              getLabel={(key) => getFieldLabel("polypharmacy", key)}
+            />
+          </CollapsibleContent>
+        </Collapsible>
+      </div>
       <div className="grid grid-cols-1 gap-3">
         <Collapsible>
           <CollapsibleTrigger asChild>

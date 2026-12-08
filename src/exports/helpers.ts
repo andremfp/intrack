@@ -1089,6 +1089,26 @@ export function buildMetricsExportSheets(params: {
       });
     }
 
+    // Idosos ≥ 65: one sheet per field, with option labels
+    const elderlySheets = [
+      ["Grau Dependência Funcional", "functional_dependency", metrics.byFunctionalDependency.map((i) => [i.functionalDependency, i.count] as const)],
+      ["Contexto Habitacional", "housing_context", metrics.byHousingContext.map((i) => [i.housingContext, i.count] as const)],
+      ["Vulnerabilidade Social", "social_vulnerability", metrics.bySocialVulnerability.map((i) => [i.socialVulnerability, i.count] as const)],
+      ["Cuidador", "caregiver", metrics.byCaregiver.map((i) => [i.caregiver, i.count] as const)],
+      ["Polimedicação", "polypharmacy", metrics.byPolypharmacy.map((i) => [i.polypharmacy, i.count] as const)],
+    ] as const;
+    for (const [sheetName, fieldKey, items] of elderlySheets) {
+      if (items.length === 0) continue;
+      pushWithMetadata({
+        sheetName,
+        headers: ["Categoria", "Consultas"],
+        rows: items.map(([value, count]) => [
+          formatWithOptions(mgfFieldByKey.get(fieldKey), value),
+          count,
+        ]),
+      });
+    }
+
     // Diagnósticos
     // Diagnóstico (ICPC-2)
     if (metrics.byDiagnosis.length > 0) {

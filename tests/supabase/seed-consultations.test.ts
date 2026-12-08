@@ -94,6 +94,44 @@ describe("generateSeedConsultations — select field values", () => {
   });
 });
 
+describe("generateSeedConsultations — Idosos ≥ 65", () => {
+  const KEYS = [
+    "functional_dependency",
+    "housing_context",
+    "social_vulnerability",
+    "caregiver",
+    "polypharmacy",
+  ];
+  const isElderly = (r: (typeof rows)[number]) =>
+    r.location === "unidade" && r.age_unit === "years" && r.age >= 65;
+  const has = (r: (typeof rows)[number]) =>
+    KEYS.some((k) => flat(r)[k] !== undefined);
+
+  it("fills the card on some elderly unit rows", () => {
+    expect(rows.filter((r) => isElderly(r) && has(r)).length).toBeGreaterThan(0);
+    expect(rows.filter((r) => isElderly(r) && !has(r)).length).toBeGreaterThan(0);
+  });
+
+  it("never fills it for other patients or locations", () => {
+    expect(rows.filter((r) => !isElderly(r) && has(r))).toEqual([]);
+  });
+
+  it("only uses allowed option values, including the multi-select", () => {
+    for (const key of KEYS) {
+      const allowed = new Set(
+        MGF_FIELDS.find((f) => f.key === key)!.options!.map((o) => o.value)
+      );
+      for (const row of rows) {
+        const value = flat(row)[key];
+        if (value === undefined) continue;
+        const items = Array.isArray(value) ? value : [value];
+        expect(items.length).toBeGreaterThan(0);
+        for (const item of items) expect(allowed.has(item as string)).toBe(true);
+      }
+    }
+  });
+});
+
 describe("generateSeedConsultations — conditional fields", () => {
   it("fills required fields and omits hidden ones, per the field rules", () => {
     for (const row of rows) {
@@ -103,6 +141,8 @@ describe("generateSeedConsultations — conditional fields", () => {
         sex: row.sex,
         type: values.type as string | undefined,
         own_list: values.own_list as boolean | undefined,
+        age: row.age,
+        age_unit: row.age_unit,
       };
       for (const field of MGF_FIELDS) {
         const value = values[field.key];

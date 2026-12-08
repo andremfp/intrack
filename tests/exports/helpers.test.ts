@@ -433,6 +433,41 @@ describe("buildMetricsExportSheets — citologia sheets", () => {
   });
 });
 
+describe("buildMetricsExportSheets — Idosos ≥ 65 sheets", () => {
+  const sheets = buildMetricsExportSheets({
+    metrics: {
+      ...getEmptyMetrics(),
+      byFunctionalDependency: [{ functionalDependency: "dep_grave", count: 2 }],
+      byHousingContext: [{ housingContext: "conjuge", count: 3 }],
+      bySocialVulnerability: [{ socialVulnerability: "insuf_apoio", count: 1 }],
+      byCaregiver: [{ caregiver: "necessita_sem", count: 4 }],
+      byPolypharmacy: [{ polypharmacy: "hiperpolimedicacao", count: 5 }],
+    },
+    metadataRows: [],
+    activeTab: TAB_CONSTANTS.METRICS_SUB_TABS.CONSULTATIONS,
+  });
+  const rows = (name: string) => sheets.find((s) => s.sheetName === name)?.rows;
+
+  it.each([
+    ["Grau Dependência Funcional", "Dependência Grave", 2],
+    ["Contexto Habitacional", "Vive com Cônjuge", 3],
+    ["Vulnerabilidade Social", "Insuficiência de Apoio", 1],
+    ["Cuidador", "Necessita, mas não tem", 4],
+    ["Polimedicação", "Hiperpolimedicação (≥ 10 fármacos)", 5],
+  ])("exports the %s counts with option labels", (sheet, label, count) => {
+    expect(rows(sheet)).toContainEqual([label, count]);
+  });
+
+  it("omits the sheets when there is no data", () => {
+    const empty = buildMetricsExportSheets({
+      metrics: getEmptyMetrics(),
+      metadataRows: [],
+      activeTab: TAB_CONSTANTS.METRICS_SUB_TABS.CONSULTATIONS,
+    });
+    expect(empty.find((s) => s.sheetName === "Cuidador")).toBeUndefined();
+  });
+});
+
 describe("export headers ↔ import mapping", () => {
   // Every DM/HTA/SA export column must be re-importable: its header maps to a
   // key that resolves to a real section field of the same type. (SM is left
