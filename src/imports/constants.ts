@@ -68,8 +68,6 @@ export const HEADER_TO_KEY_MAP: Record<string, string> = {
   Profissão: "profession",
   Profissao: "profession",
   Álcool: "alcohol",
-  Alcoól: "alcohol", // legacy export header
-  Alcool: "alcohol",
   Drogas: "drugs",
   Contraceptivo: "contraceptive",
   "Novo Contraceptivo": "new_contraceptive",
