@@ -367,6 +367,27 @@ describe("validateImportRow — number range fields (min/max/integer)", () => {
   });
 });
 
+describe("validateImportRow — IMC (0–50, max 1 decimal)", () => {
+  const imcRow = (value: unknown) => ({
+    location: "unidade",
+    details: { imc: value },
+  });
+
+  it.each([0, 24, 24.5, 50])("accepts %s", (value) => {
+    expect(has(validate(imcRow(value)), "imc")).toBe(false);
+  });
+
+  it.each([24.55, 51, -1])("flags %s", (value) => {
+    expect(has(validate(imcRow(value)), "imc", /1 casa decimal entre 0 e 50/)).toBe(
+      true,
+    );
+  });
+
+  it("does not flag an empty value — the field is optional", () => {
+    expect(has(validate(imcRow(null)), "imc")).toBe(false);
+  });
+});
+
 describe("validateImportRow — fixed-format fields (pattern)", () => {
   // Type-specific values live nested under details[type][section][field].
   function smRow(semanas: unknown) {

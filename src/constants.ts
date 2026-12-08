@@ -104,6 +104,8 @@ export interface SpecialtyField {
   max?: number;
   /** "number" fields: reject decimals. */
   integer?: boolean;
+  /** "number" fields: maximum number of decimal places (e.g. 1 for 24.5). */
+  decimals?: number;
   section?: string; // Optional section grouping for UI organization
   mainLocation?: string; // Main location for specialty (used for general metrics tab)
   multiple?: boolean; // For code-search fields: true = multiple selection, false/undefined = single selection
@@ -425,6 +427,16 @@ export const MGF_FIELDS: SpecialtyField[] = [
     key: "vaccination_plan",
     label: "PNV Cumprido",
     type: "boolean",
+    section: "clinical_history",
+  },
+  // Body mass index (kg/m², no unit shown)
+  {
+    key: "imc",
+    label: "IMC",
+    type: "number",
+    min: 0,
+    max: 50,
+    decimals: 1,
     section: "clinical_history",
   },
   {

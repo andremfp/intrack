@@ -258,6 +258,34 @@ describe("validateForm — number range fields", () => {
 });
 
 // ---------------------------------------------------------------------------
+// validateForm — IMC (História Clínica): 0–50, at most 1 decimal place
+// ---------------------------------------------------------------------------
+
+describe("validateForm — IMC", () => {
+  // Only the real IMC definition, so unrelated required MGF fields don't interfere
+  const imcFields = MGF_FIELDS.filter((f) => f.key === "imc");
+  const build = (imc: string) =>
+    makeFormValues({ location: "unidade", type: "PF", imc });
+
+  it.each(["0", "24", "24.5", "50"])("accepts %s", (value) => {
+    expect(validateForm(build(value), imcFields, "some-id")).toBeNull();
+  });
+
+  it.each(["24.55", "51", "-1"])("rejects %s", (value) => {
+    expect(validateForm(build(value), imcFields, "some-id")).toEqual(
+      expect.objectContaining({
+        key: "imc",
+        message: "O campo IMC deve ser um número com até 1 casa decimal entre 0 e 50.",
+      }),
+    );
+  });
+
+  it("accepts an empty value — the field is optional", () => {
+    expect(validateForm(build(""), imcFields, "some-id")).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
 // getFieldsThatWouldBeCleared
 // ---------------------------------------------------------------------------
 

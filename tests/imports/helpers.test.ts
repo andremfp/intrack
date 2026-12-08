@@ -173,3 +173,28 @@ describe("mapImportRowToConsultation — citologia", () => {
     expect(details.cytology_up_to_date).toBeUndefined();
   });
 });
+
+// ---------------------------------------------------------------------------
+// mapImportRowToConsultation — MGF number fields beyond process_number/age
+// ---------------------------------------------------------------------------
+
+describe("mapImportRowToConsultation — IMC", () => {
+  const map = (value: string | number) =>
+    mapImportRowToConsultation({ IMC: value }, ["IMC"], "user", "spec", "MGF", 1);
+
+  it("maps the IMC header to the imc field", () => {
+    expect(mapHeaderToKey("IMC")).toBe("imc");
+  });
+
+  it.each([
+    [24.5, 24.5],
+    ["24.5", 24.5],
+    [30, 30],
+  ])("stores %j as the number %s in details", (raw, expected) => {
+    expect((map(raw).details as Record<string, unknown>).imc).toBe(expected);
+  });
+
+  it("leaves imc unset for an empty cell", () => {
+    expect((map("").details as Record<string, unknown>).imc).toBeUndefined();
+  });
+});
