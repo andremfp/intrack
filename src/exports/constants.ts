@@ -54,6 +54,7 @@ export const KEY_TO_HEADER_MAP: Record<string, string> = {
   alcohol: "Alcoól",
   drugs: "Drogas",
   vaccination_plan: "PNV Cumprido",
+  imc: "IMC",
   type: "Tipologia",
   presential: "Presencial",
   own_list: "Lista Própria",
