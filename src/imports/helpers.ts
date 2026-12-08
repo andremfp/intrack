@@ -114,6 +114,11 @@ function getRuleContext(
           : undefined;
 
   return {
+    age: typeof consultation.age === "number" ? consultation.age : undefined,
+    age_unit:
+      typeof consultation.age_unit === "string"
+        ? consultation.age_unit
+        : undefined,
     location:
       typeof consultation.location === "string"
         ? consultation.location
