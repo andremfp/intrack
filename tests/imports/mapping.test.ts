@@ -13,6 +13,7 @@ import {
   parseTextList,
   validateLocationAndInternship,
 } from "@/imports/mapping";
+import { HEADER_TO_KEY_MAP } from "@/imports/constants";
 import type { ConsultationInsert } from "@/lib/api/consultations";
 
 // ---------------------------------------------------------------------------
@@ -37,6 +38,20 @@ describe("mapHeaderToKey", () => {
     expect(mapHeaderToKey("Diagnostico")).toBe("diagnosis");
     // "Tipologia de Família" is in map; "Tipologia de Familia" is NOT
     expect(mapHeaderToKey("Tipologia de Familia")).toBe("family_type");
+  });
+
+  it("maps every accented header from its unaccented, upper and lower case forms", () => {
+    // Guards the rule for all fields, including Álcool (no explicit aliases).
+    const accented = Object.keys(HEADER_TO_KEY_MAP).filter(
+      (h) => h !== h.normalize("NFD").replace(/\p{Diacritic}/gu, ""),
+    );
+    expect(accented).toContain("Álcool");
+    for (const header of accented) {
+      const plain = header.normalize("NFD").replace(/\p{Diacritic}/gu, "");
+      expect(mapHeaderToKey(plain)).toBe(HEADER_TO_KEY_MAP[header]);
+      expect(mapHeaderToKey(plain.toUpperCase())).toBe(HEADER_TO_KEY_MAP[header]);
+      expect(mapHeaderToKey(header.toLowerCase())).toBe(HEADER_TO_KEY_MAP[header]);
+    }
   });
 
   it("maps type-specific headers to their nested key", () => {

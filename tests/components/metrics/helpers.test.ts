@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  getBooleanLabel,
   getMetricsImplicitFilters,
   getSexLabel,
   mapEnabledFieldsToDataFields,
@@ -113,5 +114,20 @@ describe("metrics tab filter fields", () => {
   ])("%s does not expose location or internship filters", (_name, fields) => {
     expect(fields).not.toContain("location");
     expect(fields).not.toContain("internship");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// getBooleanLabel
+// ---------------------------------------------------------------------------
+
+describe("getBooleanLabel", () => {
+  // Boolean metrics are keyed "true"/"false" by the metrics API.
+  it('maps "true" to "Sim"', () => {
+    expect(getBooleanLabel("true")).toBe("Sim");
+  });
+
+  it('maps "false" to "Não"', () => {
+    expect(getBooleanLabel("false")).toBe("Não");
   });
 });
