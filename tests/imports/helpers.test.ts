@@ -132,6 +132,49 @@ describe("getFieldByKey", () => {
 });
 
 // ---------------------------------------------------------------------------
+// mapImportRowToConsultation — Planeamento Familiar citologia fields
+// ---------------------------------------------------------------------------
+
+describe("mapImportRowToConsultation — citologia", () => {
+  const map = (row: Record<string, string>) =>
+    mapImportRowToConsultation(row, Object.keys(row), "user", "spec", "MGF", 1)
+      .details as Record<string, unknown>;
+
+  it.each([
+    ["Realização Citologia", "cytology_done"],
+    ["Realizacao Citologia", "cytology_done"],
+    ["Citologia Actualizada", "cytology_up_to_date"],
+    ["Citologia Atualizada", "cytology_up_to_date"],
+  ])("maps the %s header to %s", (header, key) => {
+    expect(mapHeaderToKey(header)).toBe(key);
+  });
+
+  it.each([
+    ["Sim", true],
+    ["Não", false],
+  ])("Realização Citologia %s → %s", (raw, expected) => {
+    expect(map({ "Realização Citologia": raw }).cytology_done).toBe(expected);
+  });
+
+  it.each([
+    ["Sim", "sim"],
+    ["Não", "nao"],
+    ["N/A", "N/A"],
+    ["Não Aplicável", "N/A"],
+  ])("Citologia Actualizada %s → %s", (raw, expected) => {
+    expect(map({ "Citologia Actualizada": raw }).cytology_up_to_date).toBe(
+      expected,
+    );
+  });
+
+  it("leaves both unset for empty cells", () => {
+    const details = map({ "Realização Citologia": "", "Citologia Actualizada": "" });
+    expect(details.cytology_done).toBeUndefined();
+    expect(details.cytology_up_to_date).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
 // mapImportRowToConsultation — MGF number fields beyond process_number/age
 // ---------------------------------------------------------------------------
 

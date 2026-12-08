@@ -61,6 +61,8 @@ export function mapEnabledFieldsToDataFields(
       case "smoker":
       case "contraceptive":
       case "new_contraceptive":
+      case "cytology_done":
+      case "cytology_up_to_date":
       case "family_type":
       case "school_level":
       case "profession":

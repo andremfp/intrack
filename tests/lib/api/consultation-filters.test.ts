@@ -214,6 +214,24 @@ describe("applyMGFFilters", () => {
     expect(query.eq).toHaveBeenCalledWith("details->>new_contraceptive", "diu");
   });
 
+  it("applies cytology_done filter (true)", () => {
+    const query = makeQuery();
+    applyMGFFilters(query, { cytology_done: true });
+    expect(query.eq).toHaveBeenCalledWith("details->>cytology_done", "true");
+  });
+
+  it("applies cytology_done filter (false)", () => {
+    const query = makeQuery();
+    applyMGFFilters(query, { cytology_done: false });
+    expect(query.eq).toHaveBeenCalledWith("details->>cytology_done", "false");
+  });
+
+  it("applies cytology_up_to_date filter", () => {
+    const query = makeQuery();
+    applyMGFFilters(query, { cytology_up_to_date: "N/A" });
+    expect(query.eq).toHaveBeenCalledWith("details->>cytology_up_to_date", "N/A");
+  });
+
   // -------------------------------------------------------------------------
   // Age filtering — or() with four unit conversions
   // Precise factors: 52.1429 weeks/yr, 365.25 days/yr

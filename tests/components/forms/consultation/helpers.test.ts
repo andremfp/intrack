@@ -4,7 +4,11 @@ import {
   getFieldsThatWouldBeCleared,
 } from "@/components/forms/consultation/helpers";
 import type { FormValues } from "@/hooks/consultations/types";
-import { MGF_FIELDS, type SpecialtyField } from "@/constants";
+import {
+  MGF_FIELDS,
+  type FieldRuleContext,
+  type SpecialtyField,
+} from "@/constants";
 
 // ---------------------------------------------------------------------------
 // Mock toasts to prevent side-effects in tests
@@ -447,4 +451,43 @@ describe("getFieldsThatWouldBeCleared", () => {
     const result = getFieldsThatWouldBeCleared(formValues, []);
     expect(result.sections.some((s) => s.fields.some((f) => f.key === "trimestre"))).toBe(true);
   });
+});
+
+// ---------------------------------------------------------------------------
+// Planeamento Familiar — citologia fields
+// ---------------------------------------------------------------------------
+
+describe("Planeamento Familiar — citologia fields", () => {
+  const field = (key: string) => MGF_FIELDS.find((f) => f.key === key);
+  const visible = (key: string, ctx: FieldRuleContext) =>
+    (field(key)?.visibleWhen as (c: FieldRuleContext) => boolean)(ctx);
+
+  it("Realização Citologia is an optional Sim/Não dropdown in the card", () => {
+    expect(field("cytology_done")).toMatchObject({
+      label: "Realização Citologia",
+      type: "boolean",
+      section: "family_planning",
+    });
+    expect(field("cytology_done")?.requiredWhen).toBeUndefined();
+  });
+
+  it("Citologia Actualizada is an optional Sim/Não/N/A select in the card", () => {
+    const f = field("cytology_up_to_date");
+    expect(f).toMatchObject({
+      label: "Citologia Actualizada",
+      type: "select",
+      section: "family_planning",
+    });
+    expect(f?.requiredWhen).toBeUndefined();
+    expect(f?.options?.map((o) => o.value)).toEqual(["sim", "nao", "N/A"]);
+  });
+
+  it.each(["cytology_done", "cytology_up_to_date"])(
+    "%s follows the contraceptive visibility rule (unidade, not male)",
+    (key) => {
+      expect(visible(key, { location: "unidade", sex: "f" })).toBe(true);
+      expect(visible(key, { location: "unidade", sex: "m" })).toBe(false);
+      expect(visible(key, { location: "domicilio", sex: "f" })).toBe(false);
+    }
+  );
 });

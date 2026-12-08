@@ -64,6 +64,8 @@ export const KEY_TO_HEADER_MAP: Record<string, string> = {
   internship: "Estágio",
   contraceptive: "Contraceptivo",
   new_contraceptive: "Novo Contraceptivo",
+  cytology_done: "Realização Citologia",
+  cytology_up_to_date: "Citologia Actualizada",
   diagnosis: "Diagnóstico (ICPC-2)",
   problems: "Problemas (ICPC-2)",
   new_diagnosis: "Novo Diagnóstico (ICPC-2)",

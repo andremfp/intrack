@@ -294,6 +294,64 @@ describe("mapConsultationsToExportTable — HTA history PAS/PAD columns", () => 
   });
 });
 
+describe("mapConsultationsToExportTable — citologia columns", () => {
+  const col = (details: Record<string, string | boolean>, header: string) => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ details }),
+    ]);
+    return rows[0][headers.indexOf(header)];
+  };
+
+  it("exports Realização Citologia as Sim/Não", () => {
+    expect(col({ cytology_done: true }, "Realização Citologia")).toBe("Sim");
+    expect(col({ cytology_done: false }, "Realização Citologia")).toBe("Não");
+  });
+
+  it("exports Citologia Actualizada with the option label", () => {
+    expect(col({ cytology_up_to_date: "sim" }, "Citologia Actualizada")).toBe("Sim");
+    expect(col({ cytology_up_to_date: "nao" }, "Citologia Actualizada")).toBe("Não");
+    expect(col({ cytology_up_to_date: "N/A" }, "Citologia Actualizada")).toBe(
+      "Não Aplicável"
+    );
+  });
+
+  it("exports null when not filled", () => {
+    expect(col({}, "Realização Citologia")).toBeNull();
+    expect(col({}, "Citologia Actualizada")).toBeNull();
+  });
+
+  it("re-imports: the headers map back to the field keys", () => {
+    expect(mapHeaderToKey("Realização Citologia")).toBe("cytology_done");
+    expect(mapHeaderToKey("Citologia Actualizada")).toBe("cytology_up_to_date");
+  });
+});
+
+describe("buildMetricsExportSheets — citologia sheets", () => {
+  const sheets = buildMetricsExportSheets({
+    metrics: {
+      ...getEmptyMetrics(),
+      byCytologyDone: [
+        { cytologyDone: "true", count: 3 },
+        { cytologyDone: "false", count: 1 },
+      ],
+      byCytologyUpToDate: [{ cytologyUpToDate: "N/A", count: 2 }],
+    },
+    metadataRows: [],
+    activeTab: TAB_CONSTANTS.METRICS_SUB_TABS.CONSULTATIONS,
+  });
+
+  it("exports Realização Citologia counts as Sim/Não", () => {
+    const rows = sheets.find((s) => s.sheetName === "Realização Citologia")?.rows;
+    expect(rows).toContainEqual(["Sim", 3]);
+    expect(rows).toContainEqual(["Não", 1]);
+  });
+
+  it("exports Citologia Actualizada counts with option labels", () => {
+    const rows = sheets.find((s) => s.sheetName === "Citologia Actualizada")?.rows;
+    expect(rows).toContainEqual(["Não Aplicável", 2]);
+  });
+});
+
 describe("mapConsultationsToExportTable — IMC column", () => {
   it("exports the IMC as a number under the IMC header", () => {
     const { headers, rows } = mapConsultationsToExportTable([

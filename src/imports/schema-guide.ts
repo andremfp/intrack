@@ -215,6 +215,18 @@ const FIELD_DOCUMENTATION: Record<
     validationRules: ["Deve corresponder a uma opção válida se preenchido"],
     notes: "Para mudanças de método contraceptivo",
   },
+  cytology_done: {
+    description: "Realização de citologia cervico-vaginal",
+    acceptedFormats: ["Sim", "Não"],
+    validationRules: ["Deve ser Sim ou Não se preenchido"],
+    notes: "Campo opcional para planeamento familiar",
+  },
+  cytology_up_to_date: {
+    description: "Rastreio citológico actualizado",
+    acceptedFormats: ["Sim", "Não", "N/A"],
+    validationRules: ["Deve corresponder a uma opção válida se preenchido"],
+    notes: "Campo opcional para planeamento familiar",
+  },
   procedure: {
     description: "Procedimentos realizados na consulta",
     acceptedFormats: ["Texto separado por ponto e vírgula"],

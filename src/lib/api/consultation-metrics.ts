@@ -32,6 +32,8 @@ export interface ConsultationMetrics {
   }>;
   byContraceptive: Array<{ contraceptive: string; count: number }>;
   byNewContraceptive: Array<{ newContraceptive: string; count: number }>;
+  byCytologyDone: Array<{ cytologyDone: string; count: number }>;
+  byCytologyUpToDate: Array<{ cytologyUpToDate: string; count: number }>;
   byDiagnosis: Array<{ code: string; count: number }>;
   byProblems: Array<{ code: string; count: number }>;
   byNewDiagnosis: Array<{ code: string; count: number }>;
@@ -64,6 +66,8 @@ export function getEmptyMetrics(): ConsultationMetrics {
     byProfessionalSituation: [],
     byContraceptive: [],
     byNewContraceptive: [],
+    byCytologyDone: [],
+    byCytologyUpToDate: [],
     byDiagnosis: [],
     byProblems: [],
     byNewDiagnosis: [],
@@ -126,6 +130,8 @@ export function calculateMetrics(
   const professionalSituationCounts = new Map<string, number>();
   const contraceptiveCounts = new Map<string, number>();
   const newContraceptiveCounts = new Map<string, number>();
+  const cytologyDoneCounts = new Map<string, number>();
+  const cytologyUpToDateCounts = new Map<string, number>();
   const diagnosisCounts = new Map<string, number>();
   const problemsCounts = new Map<string, number>();
   const newDiagnosisCounts = new Map<string, number>();
@@ -258,6 +264,22 @@ export function calculateMetrics(
       newContraceptiveCounts.set(
         key,
         (newContraceptiveCounts.get(key) || 0) + 1
+      );
+    }
+
+    // Cytology done counting (stored as a boolean)
+    const cytologyDone = getDetail(c, "cytology_done");
+    if (typeof cytologyDone === "boolean") {
+      const key = cytologyDone ? "true" : "false";
+      cytologyDoneCounts.set(key, (cytologyDoneCounts.get(key) || 0) + 1);
+    }
+
+    // Cytology up-to-date counting (option value)
+    const cytologyUpToDate = getDetail(c, "cytology_up_to_date");
+    if (cytologyUpToDate && typeof cytologyUpToDate === "string") {
+      cytologyUpToDateCounts.set(
+        cytologyUpToDate,
+        (cytologyUpToDateCounts.get(cytologyUpToDate) || 0) + 1
       );
     }
 
@@ -427,6 +449,14 @@ export function calculateMetrics(
     ([newContraceptive, count]) => ({ newContraceptive, count })
   );
 
+  const byCytologyDone = Array.from(cytologyDoneCounts.entries()).map(
+    ([cytologyDone, count]) => ({ cytologyDone, count })
+  );
+
+  const byCytologyUpToDate = Array.from(cytologyUpToDateCounts.entries())
+    .map(([cytologyUpToDate, count]) => ({ cytologyUpToDate, count }))
+    .sort((a, b) => b.count - a.count);
+
   const byDiagnosis = Array.from(diagnosisCounts.entries())
     .map(([code, count]) => ({ code, count }))
     .sort((a, b) => b.count - a.count);
@@ -474,6 +504,8 @@ byVaccinationPlan,
     byProfessionalSituation,
     byContraceptive,
     byNewContraceptive,
+    byCytologyDone,
+    byCytologyUpToDate,
     byDiagnosis,
     byProblems,
     byNewDiagnosis,

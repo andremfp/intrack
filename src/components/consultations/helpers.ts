@@ -84,6 +84,14 @@ export function buildFiltersSummary(
   if (currentFilters.new_contraceptive) {
     parts.push(`Novo Contraceptivo: ${currentFilters.new_contraceptive}`);
   }
+  if (currentFilters.cytology_done !== undefined) {
+    parts.push(
+      `Realização Citologia: ${currentFilters.cytology_done ? "Sim" : "Não"}`
+    );
+  }
+  if (currentFilters.cytology_up_to_date) {
+    parts.push(`Citologia Actualizada: ${currentFilters.cytology_up_to_date}`);
+  }
 
   return parts.length > 0 ? parts.join(" | ") : "Nenhum filtro aplicado";
 }
