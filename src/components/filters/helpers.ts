@@ -116,6 +116,8 @@ function mapEnabledFieldsToSetterFields(
       case "social_vulnerability":
       case "caregiver":
       case "polypharmacy":
+      case "colorectal_screening":
+      case "breast_screening":
       case "family_type":
       case "school_level":
       case "profession":

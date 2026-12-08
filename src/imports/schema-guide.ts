@@ -145,6 +145,18 @@ const FIELD_DOCUMENTATION: Record<
     validationRules: ["Deve corresponder a uma opção válida se preenchido"],
     notes: "Campo opcional para histórico clínico",
   },
+  colorectal_screening: {
+    description: "Rastreio do cancro do cólon e recto",
+    acceptedFormats: ["Sim", "Não", "N/A"],
+    validationRules: ["Deve corresponder a uma opção válida se preenchido"],
+    notes: "Campo opcional, só para utentes com idade entre 40 e 76 anos",
+  },
+  breast_screening: {
+    description: "Rastreio do cancro da mama",
+    acceptedFormats: ["Sim", "Não", "N/A"],
+    validationRules: ["Deve corresponder a uma opção válida se preenchido"],
+    notes: "Campo opcional, só para utentes com idade entre 40 e 76 anos",
+  },
   imc: {
     description: "Índice de massa corporal (IMC), sem unidade",
     acceptedFormats: ["Número"],

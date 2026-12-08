@@ -11,6 +11,9 @@ import {
   MGF_FIELDS,
   MGF_CONSULTATION_TYPE_SECTIONS,
   isElderlyAge,
+  isScreeningAge,
+  SCREENING_MIN_AGE_YEARS,
+  SCREENING_MAX_AGE_YEARS,
   type FieldRuleContext,
   type SpecialtyField,
 } from "@/constants";
@@ -766,4 +769,56 @@ describe("getFieldsThatWouldBeCleared — elderly card", () => {
     );
     expect(result.fields.map((f) => f.key)).toContain("caregiver");
   });
+});
+
+// ---------------------------------------------------------------------------
+// História Clínica — cancer screening fields (age 40-76)
+// ---------------------------------------------------------------------------
+
+describe("isScreeningAge", () => {
+  it("covers 40 to 76 years inclusive", () => {
+    expect(SCREENING_MIN_AGE_YEARS).toBe(40);
+    expect(SCREENING_MAX_AGE_YEARS).toBe(76);
+    expect(isScreeningAge({ age: 39, age_unit: "years" })).toBe(false);
+    expect(isScreeningAge({ age: 40, age_unit: "years" })).toBe(true);
+    expect(isScreeningAge({ age: 76, age_unit: "years" })).toBe(true);
+    expect(isScreeningAge({ age: 77, age_unit: "years" })).toBe(false);
+  });
+
+  it("only counts years", () => {
+    expect(isScreeningAge({ age: 600, age_unit: "months" })).toBe(false);
+    expect(isScreeningAge({ age: 50, age_unit: "days" })).toBe(false);
+  });
+
+  it("treats a missing unit as years and a missing age as out of range", () => {
+    expect(isScreeningAge({ age: 50 })).toBe(true);
+    expect(isScreeningAge({ age_unit: "years" })).toBe(false);
+    expect(isScreeningAge({})).toBe(false);
+  });
+});
+
+describe("História Clínica — screening fields", () => {
+  const field = (key: string) => MGF_FIELDS.find((f) => f.key === key);
+  const visible = (key: string, ctx: FieldRuleContext) =>
+    (field(key)?.visibleWhen as (c: FieldRuleContext) => boolean)(ctx);
+
+  it.each([
+    ["colorectal_screening", "Rastreio Cancro Cólon e Recto"],
+    ["breast_screening", "Rastreio Cancro da Mama"],
+  ])("%s is an optional Sim/Não/N/A select in História Clínica", (key, label) => {
+    const f = field(key);
+    expect(f).toMatchObject({ label, type: "select", section: "clinical_history" });
+    expect(f?.requiredWhen).toBeUndefined();
+    expect(f?.options?.map((o) => o.value)).toEqual(["sim", "nao", "N/A"]);
+  });
+
+  it.each(["colorectal_screening", "breast_screening"])(
+    "%s shows for ages 40-76, any sex and location",
+    (key) => {
+      expect(visible(key, { age: 40, sex: "m", location: "domicilio" })).toBe(true);
+      expect(visible(key, { age: 76, sex: "f", location: "unidade" })).toBe(true);
+      expect(visible(key, { age: 39 })).toBe(false);
+      expect(visible(key, { age: 77 })).toBe(false);
+    }
+  );
 });

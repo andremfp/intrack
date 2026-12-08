@@ -76,15 +76,35 @@ export type FieldRuleContext = {
 /** Minimum age, in years, that unlocks the "Idosos ≥ 65" card. */
 export const ELDERLY_MIN_AGE_YEARS = 65;
 
-/**
- * True when the patient is at least ELDERLY_MIN_AGE_YEARS old. Only ages given
- * in years count; a missing unit is treated as years (the form's default).
- */
+/** True when the patient is at least ELDERLY_MIN_AGE_YEARS old. */
 export function isElderlyAge(ctx: FieldRuleContext): boolean {
+  const age = ageInYears(ctx);
+  return age !== null && age >= ELDERLY_MIN_AGE_YEARS;
+}
+
+/** Age range, in years (inclusive), that unlocks the cancer screening fields. */
+export const SCREENING_MIN_AGE_YEARS = 40;
+export const SCREENING_MAX_AGE_YEARS = 76;
+
+/** True when the patient's age in years is within the screening range. */
+export function isScreeningAge(ctx: FieldRuleContext): boolean {
+  const age = ageInYears(ctx);
+  return (
+    age !== null &&
+    age >= SCREENING_MIN_AGE_YEARS &&
+    age <= SCREENING_MAX_AGE_YEARS
+  );
+}
+
+/**
+ * The patient's age in years, or null when unknown. Only ages given in years
+ * count; a missing unit is treated as years (the form's default).
+ */
+function ageInYears(ctx: FieldRuleContext): number | null {
   const { age, age_unit } = ctx;
-  if (typeof age !== "number" || !Number.isFinite(age)) return false;
-  if (age_unit && age_unit !== "years") return false;
-  return age >= ELDERLY_MIN_AGE_YEARS;
+  if (typeof age !== "number" || !Number.isFinite(age)) return null;
+  if (age_unit && age_unit !== "years") return null;
+  return age;
 }
 
 export type FieldRule =
@@ -519,6 +539,31 @@ export const MGF_FIELDS: SpecialtyField[] = [
     label: "PNV Cumprido",
     type: "boolean",
     section: "clinical_history",
+  },
+  // Cancer screening status, shown for patients aged 40-76 years
+  {
+    key: "colorectal_screening",
+    label: "Rastreio Cancro Cólon e Recto",
+    type: "select",
+    section: "clinical_history",
+    visibleWhen: isScreeningAge,
+    options: [
+      { value: "sim", label: "Sim" },
+      { value: "nao", label: "Não" },
+      { value: "N/A", label: "Não Aplicável" },
+    ],
+  },
+  {
+    key: "breast_screening",
+    label: "Rastreio Cancro da Mama",
+    type: "select",
+    section: "clinical_history",
+    visibleWhen: isScreeningAge,
+    options: [
+      { value: "sim", label: "Sim" },
+      { value: "nao", label: "Não" },
+      { value: "N/A", label: "Não Aplicável" },
+    ],
   },
   // Body mass index (kg/m², no unit shown)
   {
@@ -1049,6 +1094,8 @@ export const CONSULTATIONS_ENABLED_FIELDS: FilterFieldType[] = [
   "social_vulnerability",
   "caregiver",
   "polypharmacy",
+  "colorectal_screening",
+  "breast_screening",
   "family_type",
   "school_level",
   "profession",

@@ -23,6 +23,8 @@ export type FilterFieldType =
   | "social_vulnerability"
   | "caregiver"
   | "polypharmacy"
+  | "colorectal_screening"
+  | "breast_screening"
   | "family_type"
   | "school_level"
   | "professional_situation"

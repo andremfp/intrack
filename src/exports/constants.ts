@@ -54,6 +54,8 @@ export const KEY_TO_HEADER_MAP: Record<string, string> = {
   alcohol: "Álcool",
   drugs: "Drogas",
   vaccination_plan: "PNV Cumprido",
+  colorectal_screening: "Rastreio Cancro Cólon e Recto",
+  breast_screening: "Rastreio Cancro da Mama",
   imc: "IMC",
   type: "Tipologia",
   presential: "Presencial",

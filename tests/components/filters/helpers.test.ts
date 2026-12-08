@@ -118,6 +118,16 @@ describe("createFilterSetters", () => {
     expect(setFilter).toHaveBeenCalledWith("cytology_done", undefined);
   });
 
+  it.each(["colorectal_screening", "breast_screening"])(
+    "%s is a string field",
+    (key) => {
+      const setFilter = vi.fn();
+      const result = createFilterSetters({ setFilter, fields: [key as never] })!;
+      result[key]("N/A");
+      expect(setFilter).toHaveBeenCalledWith(key, "N/A");
+    }
+  );
+
   it("cytology_up_to_date is a string field", () => {
     const setFilter = vi.fn();
     const result = createFilterSetters({ setFilter, fields: ["cytology_up_to_date"] })!;
@@ -408,6 +418,15 @@ describe("generatePrettyFilterLabel", () => {
     it("cytology_done → 'Realização Citologia: Sim/Não'", () => {
       expect(generatePrettyFilterLabel("cytology_done", true)).toBe("Realização Citologia: Sim");
       expect(generatePrettyFilterLabel("cytology_done", false)).toBe("Realização Citologia: Não");
+    });
+
+    it("screening filters → field and option labels", () => {
+      expect(generatePrettyFilterLabel("colorectal_screening", "sim")).toBe(
+        "Rastreio Cancro Cólon e Recto: Sim"
+      );
+      expect(generatePrettyFilterLabel("breast_screening", "N/A")).toBe(
+        "Rastreio Cancro da Mama: Não Aplicável"
+      );
     });
 
     it("cytology_up_to_date → option label", () => {

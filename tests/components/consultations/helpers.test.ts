@@ -140,6 +140,15 @@ describe("buildFiltersSummary", () => {
     );
   });
 
+  it("includes the screening filters with their option labels", () => {
+    expect(
+      buildFiltersSummary({
+        colorectal_screening: "sim",
+        breast_screening: "nao",
+      })
+    ).toBe("Rastreio Cancro Cólon e Recto: Sim | Rastreio Cancro da Mama: Não");
+  });
+
   it("includes the Idosos ≥ 65 filters with their option labels", () => {
     expect(
       buildFiltersSummary({
