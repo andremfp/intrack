@@ -11,7 +11,10 @@ export const PAGINATION_CONSTANTS = {
   CONSULTATIONS_PAGE_SIZE: 50,
 } as const;
 
-export const EXPORT_MAX_ROWS = 5_000;
+// Max consultations per user and specialty; mirrors the `enforce_consultation_limit`
+// trigger in supabase/migrations, which stays the authoritative guard.
+export const CONSULTATION_LIMIT = 5_000;
+export const EXPORT_MAX_ROWS = CONSULTATION_LIMIT;
 // Tab constants
 export const TAB_CONSTANTS = {
   MAIN_TABS: {

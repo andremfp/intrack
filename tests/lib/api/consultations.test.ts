@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { success, ErrorMessages } from "@/errors";
+import { CONSULTATION_LIMIT } from "@/constants";
 import type { RateLimitStatus } from "@/lib/api/rate-limit";
 import { checkRateLimit, clearRateLimitCache } from "@/lib/api/rate-limit";
 import {
@@ -425,6 +426,71 @@ describe("consultations API", () => {
         });
       }
       expect(mockClearRateLimitCache).toHaveBeenCalledWith("import");
+    });
+
+    describe("consultation limit pre-check", () => {
+      const row = () =>
+        ({ user_id: "u1", specialty_id: "s1" }) as ConsultationInsert;
+
+      it("inserts only the remaining slots and reports the overflow without requests", async () => {
+        mockCheckRateLimit.mockResolvedValueOnce(allowedStatus());
+        resolveQuery(null, null, CONSULTATION_LIMIT - 2); // count: 2 slots left
+        resolveQuery([{}, {}]); // batch insert of the 2 rows that fit
+
+        const result = await createConsultationsBatch([
+          row(),
+          row(),
+          row(),
+          row(),
+        ]);
+        expect(result.success).toBe(true);
+        if (result.success) {
+          expect(result.data.created).toBe(2);
+          expect(result.data.errors).toEqual([
+            { index: 2, error: ErrorMessages.CONSULTATION_LIMIT },
+            { index: 3, error: ErrorMessages.CONSULTATION_LIMIT },
+          ]);
+        }
+        expect(hoisted.query.insert).toHaveBeenCalledTimes(1);
+        expect(hoisted.query.insert.mock.calls[0][0]).toHaveLength(2);
+      });
+
+      it("skips inserting when no slots are left", async () => {
+        mockCheckRateLimit.mockResolvedValueOnce(allowedStatus());
+        resolveQuery(null, null, CONSULTATION_LIMIT);
+
+        const result = await createConsultationsBatch([row(), row()]);
+        expect(result.success).toBe(true);
+        if (result.success) {
+          expect(result.data.created).toBe(0);
+          expect(result.data.errors).toHaveLength(2);
+        }
+        expect(hoisted.query.insert).not.toHaveBeenCalled();
+      });
+
+      it("keeps original row indexes when the cap leaves gaps", async () => {
+        mockCheckRateLimit.mockResolvedValueOnce(allowedStatus());
+        resolveQuery(null, null, CONSULTATION_LIMIT - 1);
+        resolveQuery([{}]);
+
+        const result = await createConsultationsBatch([row(), row(), row()]);
+        if (result.success) {
+          expect(result.data.errors.map((e) => e.index)).toEqual([1, 2]);
+        }
+      });
+
+      it("still inserts everything when the count query fails (the trigger guards)", async () => {
+        mockCheckRateLimit.mockResolvedValueOnce(allowedStatus());
+        resolveQuery(null, DB_ERROR); // count fails
+        resolveQuery([{}, {}]); // batch insert
+
+        const result = await createConsultationsBatch([row(), row()]);
+        expect(result.success).toBe(true);
+        if (result.success) {
+          expect(result.data.created).toBe(2);
+          expect(result.data.errors).toHaveLength(0);
+        }
+      });
     });
 
     it("reports the user-facing limit message for rows rejected by the consultation cap", async () => {

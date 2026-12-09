@@ -15,6 +15,7 @@ import {
   type SpecialtyDetails,
   PAGINATION_CONSTANTS,
   EXPORT_MAX_ROWS,
+  CONSULTATION_LIMIT,
   type ConsultationsSortingField,
 } from "@/constants";
 import { checkRateLimit, clearRateLimitCache } from "@/lib/api/rate-limit";
@@ -161,6 +162,54 @@ export async function bulkDeleteConsultations(
   return success({ deleted: (result as { deleted: number }).deleted });
 }
 
+/**
+ * Splits a batch by the remaining consultation quota per (user, specialty).
+ * Rows beyond it are pushed to `errors` with the limit message; the rest are
+ * returned with their original index. If the count fails or a row lacks
+ * user/specialty, it is kept and the DB trigger decides.
+ */
+async function dropRowsOverLimit(
+  consultations: ConsultationInsert[],
+  errors: Array<{ index: number; error: string }>
+): Promise<Array<{ row: ConsultationInsert; index: number }>> {
+  const remaining = new Map<string, number | null>();
+  const kept: Array<{ row: ConsultationInsert; index: number }> = [];
+
+  for (const [index, row] of consultations.entries()) {
+    if (!row.user_id || !row.specialty_id) {
+      kept.push({ row, index });
+      continue;
+    }
+
+    const key = `${row.user_id}|${row.specialty_id}`;
+    if (!remaining.has(key)) {
+      const { count, error } = await supabase
+        .from("consultations")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", row.user_id)
+        .eq("specialty_id", row.specialty_id);
+      remaining.set(
+        key,
+        error || count === null
+          ? null
+          : Math.max(CONSULTATION_LIMIT - count, 0)
+      );
+    }
+
+    const left = remaining.get(key) ?? null;
+    if (left === null) {
+      kept.push({ row, index });
+    } else if (left > 0) {
+      remaining.set(key, left - 1);
+      kept.push({ row, index });
+    } else {
+      errors.push({ index, error: ErrorMessages.CONSULTATION_LIMIT });
+    }
+  }
+
+  return kept;
+}
+
 export async function createConsultationsBatch(
   consultations: ConsultationInsert[]
 ): Promise<
@@ -178,37 +227,41 @@ export async function createConsultationsBatch(
     return success({ created: 0, errors: [] });
   }
 
+  const errors: Array<{ index: number; error: string }> = [];
+
+  // Pre-check the per-specialty cap so rows that cannot fit are reported at
+  // once instead of failing a chunk and retrying row by row. The trigger stays
+  // the authoritative guard (e.g. against concurrent inserts).
+  const toInsert = await dropRowsOverLimit(consultations, errors);
+
   // Supabase supports batch insert, but we need to handle errors per row
   // We'll insert in chunks to avoid overwhelming the database
   const CHUNK_SIZE = 100;
-  const chunks: ConsultationInsert[][] = [];
-  for (let i = 0; i < consultations.length; i += CHUNK_SIZE) {
-    chunks.push(consultations.slice(i, i + CHUNK_SIZE));
+  const chunks: Array<typeof toInsert> = [];
+  for (let i = 0; i < toInsert.length; i += CHUNK_SIZE) {
+    chunks.push(toInsert.slice(i, i + CHUNK_SIZE));
   }
 
   let totalCreated = 0;
-  const errors: Array<{ index: number; error: string }> = [];
-  let globalIndex = 0;
 
   for (const chunk of chunks) {
     const { data, error } = await supabase
       .from("consultations")
-      .insert(chunk)
+      .insert(chunk.map((item) => item.row))
       .select();
 
     if (error) {
       // If batch insert fails, try inserting one by one to identify problematic rows
-      for (let i = 0; i < chunk.length; i++) {
-        const consultation = chunk[i];
+      for (const { row, index } of chunk) {
         const { error: singleError } = await supabase
           .from("consultations")
-          .insert(consultation)
+          .insert(row)
           .select()
           .single();
 
         if (singleError) {
           errors.push({
-            index: globalIndex + i,
+            index,
             // Map to the user-facing message (e.g. the consultation cap).
             error: handleError(singleError, "createConsultationsBatch")
               .userMessage,
@@ -220,10 +273,9 @@ export async function createConsultationsBatch(
     } else {
       totalCreated += data?.length || 0;
     }
-
-    globalIndex += chunk.length;
   }
 
+  errors.sort((a, b) => a.index - b.index);
   return successWithClear({ created: totalCreated, errors }, "import");
 }
 

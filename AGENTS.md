@@ -45,6 +45,8 @@ InTrack is a Portuguese medical residency consultation tracking app for Family M
 
 **Row cap:** the Supabase API truncates any response at `max_rows` (1000) with no error and `.limit()` cannot raise it, so queries that need every row (metrics, timeseries, export) read through `fetchAllRows` in `consultations.ts` (pages of 1000, ordered with an `id` tiebreaker).
 
+**Consultation limit:** `CONSULTATION_LIMIT` (5000 per user and specialty, `src/constants.ts`) is enforced by the `enforce_consultation_limit` trigger, which raises `consultation_limit_exceeded` (mapped to `ErrorMessages.CONSULTATION_LIMIT`). `createConsultationsBatch` pre-counts the remaining quota and reports overflow rows as limit errors without sending them; the trigger stays the authoritative guard.
+
 **Data flow:** React components → custom hooks → `src/lib/api/` functions → Supabase client (`src/supabase.ts`) → PostgreSQL
 
 **Path alias:** `@/*` maps to `src/*`
