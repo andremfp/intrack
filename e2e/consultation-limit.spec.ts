@@ -212,7 +212,7 @@ test.describe("consultation limit", () => {
       // The toast title is "Erro ao criar consulta" and its description
       // contains our user-facing limit message.
       await expect(
-        page.getByText("Atingiu o limite de consultas para esta especialidade")
+        page.getByText("Atingiste o limite de consultas para esta especialidade")
       ).toBeVisible();
     }
   );
