@@ -421,10 +421,33 @@ describe("consultations API", () => {
         expect(result.data.errors).toHaveLength(1);
         expect(result.data.errors[0]).toMatchObject({
           index: 1,
-          error: "row 1 failed",
+          error: ErrorMessages.UNKNOWN,
         });
       }
       expect(mockClearRateLimitCache).toHaveBeenCalledWith("import");
+    });
+
+    it("reports the user-facing limit message for rows rejected by the consultation cap", async () => {
+      mockCheckRateLimit.mockResolvedValueOnce(allowedStatus());
+      const limitError = {
+        message: "consultation_limit_exceeded",
+        code: "P0001",
+        details: null,
+        hint: null,
+      };
+      resolveQuery(null, limitError); // whole chunk rejected
+      resolveQuery({}); // row 0 still fits
+      resolveQuery(null, limitError); // row 1 over the cap
+
+      const rows = [{} as ConsultationInsert, {} as ConsultationInsert];
+      const result = await createConsultationsBatch(rows);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.created).toBe(1);
+        expect(result.data.errors).toEqual([
+          { index: 1, error: ErrorMessages.CONSULTATION_LIMIT },
+        ]);
+      }
     });
   });
 

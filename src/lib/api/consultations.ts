@@ -2,7 +2,13 @@ import { supabase } from "@/supabase";
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { ApiResponse } from "@/errors";
 import type { Tables, TablesInsert, TablesUpdate } from "@/schema";
-import { success, failure, AppError, ErrorMessages } from "@/errors";
+import {
+  success,
+  failure,
+  handleError,
+  AppError,
+  ErrorMessages,
+} from "@/errors";
 import { normalizeToISODate } from "@/utils/utils";
 import {
   getDefaultSpecialtyDetails,
@@ -203,7 +209,9 @@ export async function createConsultationsBatch(
         if (singleError) {
           errors.push({
             index: globalIndex + i,
-            error: singleError.message || "Erro desconhecido",
+            // Map to the user-facing message (e.g. the consultation cap).
+            error: handleError(singleError, "createConsultationsBatch")
+              .userMessage,
           });
         } else {
           totalCreated++;
