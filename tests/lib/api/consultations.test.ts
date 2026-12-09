@@ -515,6 +515,24 @@ describe("consultations API", () => {
       expect(mockClearRateLimitCache).toHaveBeenCalledWith("export");
     });
 
+    it("pages past the server row cap and stops at maxRows", async () => {
+      mockCheckRateLimit.mockResolvedValueOnce(allowedStatus());
+      const page = (n: number) => Array.from({ length: n }, () => ({}));
+      resolveQuery(page(1000));
+      resolveQuery(page(500));
+      const result = await getMGFConsultationsForExport(
+        "u1",
+        undefined,
+        undefined,
+        undefined,
+        1500
+      );
+      expect(result.success).toBe(true);
+      if (result.success) expect(result.data).toHaveLength(1500);
+      expect(hoisted.query.range).toHaveBeenNthCalledWith(2, 1000, 1499);
+      expect(hoisted.query.range).toHaveBeenCalledTimes(2);
+    });
+
     it("returns failure on DB error without clearing cache", async () => {
       mockCheckRateLimit.mockResolvedValueOnce(allowedStatus());
       resolveQuery(null, DB_ERROR);
@@ -548,6 +566,27 @@ describe("consultations API", () => {
       expect(mockCalculateMetrics).toHaveBeenCalledWith(data);
     });
 
+    it("fetches every page when the result exceeds the server row cap", async () => {
+      const page = (n: number, offset: number) =>
+        Array.from({ length: n }, (_, i) => ({ id: `c${offset + i}` }));
+      mockCheckRateLimit.mockResolvedValueOnce(allowedStatus());
+      resolveQuery(page(1000, 0));
+      resolveQuery(page(250, 1000));
+
+      const result = await getConsultationMetrics("u1");
+      expect(result.success).toBe(true);
+      expect(hoisted.query.range).toHaveBeenNthCalledWith(1, 0, 999);
+      expect(hoisted.query.range).toHaveBeenNthCalledWith(2, 1000, 1999);
+      expect(mockCalculateMetrics.mock.calls[0][0]).toHaveLength(1250);
+    });
+
+    it("stops after a short page without an extra request", async () => {
+      mockCheckRateLimit.mockResolvedValueOnce(allowedStatus());
+      resolveQuery([mockConsultation]);
+      await getConsultationMetrics("u1");
+      expect(hoisted.query.range).toHaveBeenCalledTimes(1);
+    });
+
     it("returns empty metrics via getEmptyMetrics when data is null", async () => {
       const emptyMetrics = { totalConsultations: 0 };
       mockGetEmptyMetrics.mockReturnValueOnce(
@@ -572,6 +611,21 @@ describe("consultations API", () => {
 
   // -------------------------------------------------------------------------
   describe("getConsultationTimeSeries", () => {
+    it("counts days across every page past the server row cap", async () => {
+      mockCheckRateLimit.mockResolvedValueOnce(allowedStatus());
+      resolveQuery(Array.from({ length: 1000 }, () => ({ date: "2024-01-01" })));
+      resolveQuery(Array.from({ length: 5 }, () => ({ date: "2024-01-02" })));
+
+      const result = await getConsultationTimeSeries("u1");
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data).toEqual([
+          { date: "2024-01-01", count: 1000 },
+          { date: "2024-01-02", count: 5 },
+        ]);
+      }
+    });
+
     it("aggregates consultations by day and sorts ascending", async () => {
       mockCheckRateLimit.mockResolvedValueOnce(allowedStatus());
       resolveQuery([

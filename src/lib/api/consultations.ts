@@ -1,4 +1,5 @@
 import { supabase } from "@/supabase";
+import type { PostgrestError } from "@supabase/supabase-js";
 import type { ApiResponse } from "@/errors";
 import type { Tables, TablesInsert, TablesUpdate } from "@/schema";
 import { success, failure, AppError, ErrorMessages } from "@/errors";
@@ -348,36 +349,66 @@ export async function getMGFConsultationsForExport(
     return failure(rateLimitError, "getMGFConsultationsForExport");
   }
 
-  let query = supabase
-    .from("consultations_mgf")
-    .select("*")
-    .eq("user_id", userId)
-    .limit(maxRows);
-
-  if (specialtyYear !== undefined) {
-    query = query.eq("specialty_year", specialtyYear);
-  }
-
-  if (filters) {
-    query = applyMGFFilters(query, filters);
-  }
-
   const sortField = sorting?.field || "date";
   const sortOrder = sorting?.order || "desc";
 
   // Map "age" to the computed "age_years" column so Postgres can sort natively.
   const dbSortField = sortField === "age" ? "age_years" : sortField;
 
-  query = query
-    .order("favorite", { ascending: false, nullsFirst: false })
-    .order(dbSortField, { ascending: sortOrder === "asc" });
+  // Paged because the API truncates responses at `max_rows`, which `.limit`
+  // cannot raise; the trailing id order keeps pages stable on sort ties.
+  const { data, error } = await fetchAllRows(() => {
+    let query = supabase
+      .from("consultations_mgf")
+      .select("*")
+      .eq("user_id", userId);
 
-  const { data, error } = await query;
+    if (specialtyYear !== undefined) {
+      query = query.eq("specialty_year", specialtyYear);
+    }
+
+    if (filters) {
+      query = applyMGFFilters(query, filters);
+    }
+
+    return query
+      .order("favorite", { ascending: false, nullsFirst: false })
+      .order(dbSortField, { ascending: sortOrder === "asc" })
+      .order("id");
+  }, maxRows);
 
   if (error) return failure(error, "getMGFConsultationsForExport");
   if (!data) return successWithClear([], "export");
 
   return successWithClear(data, "export");
+}
+
+// Fetch every row of a query. PostgREST truncates responses at the API's
+// `max_rows` (1000 by default) without an error, so read in pages of that size
+// until a short page. `buildQuery` must return a fresh, deterministically
+// ordered query (id tiebreaker) so pages never overlap or skip rows.
+const FETCH_PAGE_SIZE = 1000;
+
+async function fetchAllRows<T>(
+  buildQuery: () => {
+    range: (
+      from: number,
+      to: number
+    ) => PromiseLike<{ data: T[] | null; error: PostgrestError | null }>;
+  },
+  maxRows: number = Number.POSITIVE_INFINITY
+): Promise<{ data: T[] | null; error: PostgrestError | null }> {
+  const rows: T[] = [];
+  while (rows.length < maxRows) {
+    const from = rows.length;
+    const to = from + Math.min(FETCH_PAGE_SIZE, maxRows - from) - 1;
+    const { data, error } = await buildQuery().range(from, to);
+    if (error) return { data: null, error };
+    if (!data) return { data: rows.length ? rows : null, error: null };
+    rows.push(...data);
+    if (data.length < to - from + 1) break;
+  }
+  return { data: rows, error: null };
 }
 
 // Type for Supabase client that allows dynamic table/view names
@@ -407,11 +438,13 @@ export async function getConsultationMetrics(
     // Use typed client that allows dynamic view names
     // Supabase types are strict but these views exist in the database
     const typedSupabase = supabase as SupabaseWithDynamicFrom;
-    let query = typedSupabase.from(viewName).select("*").eq("user_id", userId);
-
-    query = applyMGFFilters(query, filters ?? {}, excludeType);
-
-    const { data, error } = await query;
+    const { data, error } = await fetchAllRows(() =>
+      applyMGFFilters(
+        typedSupabase.from(viewName).select("*").eq("user_id", userId),
+        filters ?? {},
+        excludeType
+      ).order("id")
+    );
 
     if (error) return failure(error, "getConsultationMetrics");
     if (!data) return successWithClear(getEmptyMetrics(), "metrics");
@@ -452,14 +485,13 @@ export async function getConsultationTimeSeries(
 
     // Use typed client that allows dynamic view names
     const typedSupabase = supabase as SupabaseWithDynamicFrom;
-    let query = typedSupabase
-      .from(viewName)
-      .select("date")
-      .eq("user_id", userId);
-
-    query = applyMGFFilters(query, filters ?? {}, excludeType);
-
-    const { data, error } = await query;
+    const { data, error } = await fetchAllRows(() =>
+      applyMGFFilters(
+        typedSupabase.from(viewName).select("date").eq("user_id", userId),
+        filters ?? {},
+        excludeType
+      ).order("id")
+    );
 
     if (error) return failure(error, "getConsultationTimeSeries");
     if (!data) return successWithClear([], "metrics");
