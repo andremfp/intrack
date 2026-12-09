@@ -108,7 +108,7 @@ describe("Supabase CLI and generated types", () => {
   // src/schema.ts` only passes if the script formats it deterministically.
   it("formats the generated schema with oxfmt", () => {
     expect(pkg.scripts["sb:local:generate:schema"]).toMatch(
-      /gen types typescript --local > src\/schema\.ts && oxfmt src\/schema\.ts/,
+      /gen types typescript > src\/schema\.ts && oxfmt src\/schema\.ts/,
     );
   });
 });

@@ -5076,7 +5076,7 @@
         "npm:recharts@^3.8.1",
         "npm:shadcn@^4.11.0",
         "npm:sonner@^2.0.7",
-        "npm:supabase@^3.1.0",
+        "npm:supabase@^3.5.0",
         "npm:tailwind-merge@^3.7.0",
         "npm:tailwindcss@^4.1.14",
         "npm:tsx@^4.23.15",
