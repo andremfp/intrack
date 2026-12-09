@@ -1,4 +1,8 @@
-import { MGF_FIELDS, getSpecialtyMainLocation } from "@/constants";
+import {
+  MGF_CONSULTATION_TYPE_SECTIONS,
+  MGF_FIELDS,
+  getSpecialtyMainLocation,
+} from "@/constants";
 import type { Specialty } from "@/lib/api/specialties";
 import type { ConsultationMetrics } from "@/lib/api/consultations";
 
@@ -16,6 +20,89 @@ export function getFieldLabel(fieldKey: string, value: string): string {
     }
   }
   return value;
+}
+
+// WHO IMC buckets keyed by the metrics API (see IMC_BUCKETS)
+const IMC_LABELS: Record<string, string> = {
+  under: "Baixo peso (< 18,5)",
+  normal: "Normal (18,5–24,9)",
+  over: "Excesso de peso (25–29,9)",
+  obese: "Obesidade (≥ 30)",
+};
+
+export function getImcLabel(key: string): string {
+  return IMC_LABELS[key] ?? key;
+}
+
+// Label of an HTA history option (medicamentos / complicacoes)
+export function getHtaOptionLabel(fieldKey: string, value: string): string {
+  const section = MGF_CONSULTATION_TYPE_SECTIONS.hta?.find(
+    (s) => s.key === "history"
+  );
+  const field = section?.fields.find((f) => f.key === fieldKey);
+  return field?.options?.find((o) => o.value === value)?.label ?? value;
+}
+
+// Label of a diabetes history option (medicamentos / complicacoes)
+export function getDmOptionLabel(fieldKey: string, value: string): string {
+  const section = MGF_CONSULTATION_TYPE_SECTIONS.dm?.find(
+    (s) => s.key === "history"
+  );
+  const field = section?.fields.find((f) => f.key === fieldKey);
+  return field?.options?.find((o) => o.value === value)?.label ?? value;
+}
+
+// Label of a Saúde Materna history option (trimestre / sim-não fields)
+export function getSmOptionLabel(fieldKey: string, value: string): string {
+  const section = MGF_CONSULTATION_TYPE_SECTIONS.sm?.find(
+    (s) => s.key === "history"
+  );
+  const field = section?.fields.find((f) => f.key === fieldKey);
+  return field?.options?.find((o) => o.value === value)?.label ?? value;
+}
+
+const SM_IG_LABELS: Record<string, string> = {
+  le12: "≤ 12+6 semanas",
+  ge13: "≥ 13+0 semanas",
+};
+
+export function getSmGestationalAgeLabel(key: string): string {
+  return SM_IG_LABELS[key] ?? key;
+}
+
+const SM_SURVEILLANCE_LABELS: Record<string, string> = {
+  "0": "Sem consultas",
+  "1-3": "1 a 3 consultas",
+  "4-5": "4 a 5 consultas",
+  "6+": "6 ou mais consultas",
+};
+
+export function getSmSurveillanceLabel(key: string): string {
+  return SM_SURVEILLANCE_LABELS[key] ?? key;
+}
+
+const HBA1C_LABELS: Record<string, string> = {
+  le65: "≤ 6,5%",
+  le8: "> 6,5% a ≤ 8%",
+  gt8: "> 8%",
+};
+
+export function getHbA1cLabel(key: string): string {
+  return HBA1C_LABELS[key] ?? key;
+}
+
+const BP_CONTROL_LABELS: Record<string, string> = {
+  controlled: "Controlada (PAS ≤ 120 e PAD ≤ 70)",
+  elevated: "Elevada",
+  uncontrolled: "Não controlada (PAS ≥ 140 ou PAD ≥ 90)",
+};
+
+export function getBpControlLabel(key: string): string {
+  return BP_CONTROL_LABELS[key] ?? key;
+}
+
+export function getMedicationCountLabel(key: string): string {
+  return key === "0" ? "Sem medicação" : `${key} medicamento${key === "1" ? "" : "s"}`;
 }
 
 // Boolean metrics are keyed "true"/"false" by the metrics API
@@ -77,6 +164,10 @@ export function mapEnabledFieldsToDataFields(
       case "school_level":
       case "profession":
       case "vaccination_plan":
+      case "trimestre":
+      case "gravidez_planeada":
+      case "consulta_pre_concepcional":
+      case "alto_risco":
         dataFields.push(field as keyof ConsultationsFilters);
         break;
     }

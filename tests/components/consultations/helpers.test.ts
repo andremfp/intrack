@@ -65,6 +65,15 @@ describe("buildFiltersSummary", () => {
     expect(buildFiltersSummary({ internship: "HFF" })).toBe("Estágio: HFF");
   });
 
+  it("includes the Saúde Materna trimestre filter with its option label", () => {
+    expect(buildFiltersSummary({ trimestre: "3t" })).toBe(
+      "Trimestre: 3º Trimestre"
+    );
+    expect(buildFiltersSummary({ alto_risco: "sim" })).toBe(
+      "Gravidez de Alto Risco: Sim"
+    );
+  });
+
   it("includes sex filter", () => {
     expect(buildFiltersSummary({ sex: "m" })).toBe("Sexo: m");
   });

@@ -1,15 +1,45 @@
 import type { Tables } from "@/schema";
 import { MGF_FIELDS, ageToYears } from "@/constants";
+import { latestPerNoc } from "./consultation-metrics-latest";
+import {
+  calculateHtaMetrics,
+  getEmptyHtaMetrics,
+  type HtaMetrics,
+} from "./consultation-metrics-hta";
+import {
+  calculateDmMetrics,
+  getEmptyDmMetrics,
+  type DmMetrics,
+} from "./consultation-metrics-dm";
+import {
+  calculateSmMetrics,
+  getEmptySmMetrics,
+  type SmMetrics,
+} from "./consultation-metrics-sm";
 
 // Use schema type directly to avoid a circular dependency with consultations.ts.
 // Structurally identical to ConsultationMGF exported from consultations.ts.
 type ConsultationMGFRow = Tables<"consultations_mgf">;
 
+/** WHO body-mass-index buckets, in display order (upper bound exclusive). */
+const IMC_BUCKETS = [
+  { key: "under", max: 18.5 },
+  { key: "normal", max: 25 },
+  { key: "over", max: 30 },
+  { key: "obese", max: Infinity },
+] as const;
+
+/** Cancer screening answers, in display order. */
+const SCREENING_VALUES = ["sim", "nao", "N/A"] as const;
+
 /** Consultation type "Acto Médico": non-presential AM are not phone calls. */
 const MEDICAL_ACT_TYPE = "AM";
 
-export interface ConsultationMetrics {
+export interface ConsultationMetrics extends HtaMetrics, DmMetrics, SmMetrics {
   totalConsultations: number;
+  /** Distinct NOCs (rows without a NOC count individually). */
+  totalPatients: number;
+  /** Average age of each NOC's latest consultation in the window. */
   averageAge: number;
   bySex: Array<{ sex: string; count: number }>;
   byAgeRange: Array<{ range: string; count: number }>;
@@ -24,6 +54,10 @@ export interface ConsultationMetrics {
   byVaccinationPlan: Array<{ vaccinationPlan: string; count: number }>;
   byAlcohol: Array<{ alcohol: string; count: number }>;
   byDrugs: Array<{ drugs: string; count: number }>;
+  /** Patients per WHO IMC bucket: under, normal, over, obese. */
+  byImc: Array<{ imc: string; count: number }>;
+  byColorectalScreening: Array<{ colorectalScreening: string; count: number }>;
+  byBreastScreening: Array<{ breastScreening: string; count: number }>;
   byFamilyType: Array<{ familyType: string; count: number }>;
   bySchoolLevel: Array<{ schoolLevel: string; count: number }>;
   byProfessionalSituation: Array<{
@@ -53,6 +87,7 @@ export interface ConsultationMetrics {
 export function getEmptyMetrics(): ConsultationMetrics {
   return {
     totalConsultations: 0,
+    totalPatients: 0,
     averageAge: 0,
     bySex: [],
     byAgeRange: [],
@@ -66,6 +101,9 @@ export function getEmptyMetrics(): ConsultationMetrics {
     byVaccinationPlan: [],
     byAlcohol: [],
     byDrugs: [],
+    byImc: [],
+    byColorectalScreening: [],
+    byBreastScreening: [],
     byFamilyType: [],
     bySchoolLevel: [],
     byProfessionalSituation: [],
@@ -82,9 +120,19 @@ export function getEmptyMetrics(): ConsultationMetrics {
     byProblems: [],
     byNewDiagnosis: [],
     byReferral: [],
+    ...getEmptyHtaMetrics(),
+    ...getEmptyDmMetrics(),
+    ...getEmptySmMetrics(),
   };
 }
 
+/**
+ * Consultation-level metrics (total, type, presential, location, autonomy,
+ * own list, diagnoses, problems, referrals) count every consultation.
+ * Patient-level metrics (sex, age, demographics, habits, planeamento familiar,
+ * Idosos) count each NOC once, using its latest consultation in the filtered
+ * window. HTA and diabetes metrics dedupe over the consultations that carry their data.
+ */
 export function calculateMetrics(
   consultations: ConsultationMGFRow[]
 ): ConsultationMetrics {
@@ -135,6 +183,9 @@ export function calculateMetrics(
   const vaccinationPlanCounts = new Map<string, number>();
   const alcoholCounts = new Map<string, number>();
   const drugsCounts = new Map<string, number>();
+  const imcCounts = new Map<string, number>();
+  const colorectalScreeningCounts = new Map<string, number>();
+  const breastScreeningCounts = new Map<string, number>();
   const familyTypeCounts = new Map<string, number>();
   const schoolLevelCounts = new Map<string, number>();
   const professionalSituationCounts = new Map<string, number>();
@@ -155,26 +206,8 @@ export function calculateMetrics(
   const referralMotiveCounts = new Map<string, Map<string, number>>();
   const referralCounts = new Map<string, number>();
 
-  // Single-pass iteration through all consultations
+  // History pass: every consultation counts
   consultations.forEach((c) => {
-    // Age calculations (average age and age ranges)
-    if (c.age !== null && c.age !== undefined && c.age_unit) {
-      const ageYears = ageToYears(c.age, c.age_unit);
-      totalAgeInYears += ageYears;
-      validAgeCount += 1;
-
-      const age = Math.floor(ageYears);
-      const bucket = ageRangeBuckets.find((b) =>
-        b.max !== undefined ? age >= b.min && age <= b.max : age >= b.min
-      );
-      if (bucket) bucket.count += 1;
-    }
-
-    // Sex counting
-    if (c.sex) {
-      sexCounts.set(c.sex, (sexCounts.get(c.sex) || 0) + 1);
-    }
-
     // Type counting
     if (c.type) {
       let typeValue: string;
@@ -211,6 +244,108 @@ export function calculateMetrics(
     if (ownList !== null && ownList !== undefined) {
       const key = ownList ? "true" : "false";
       ownListCounts.set(key, (ownListCounts.get(key) || 0) + 1);
+    }
+
+    // Diagnosis codes counting
+    const diagnosis = getDetail(c, "diagnosis");
+    const diagnosisCodes = Array.isArray(diagnosis) ? diagnosis : [];
+    diagnosisCodes.forEach((code) => {
+      const normalized = String(code).trim();
+      if (normalized) {
+        diagnosisCounts.set(
+          normalized,
+          (diagnosisCounts.get(normalized) || 0) + 1
+        );
+      }
+    });
+
+    // Problems codes counting
+    const problems = getDetail(c, "problems");
+    const problemsCodes = Array.isArray(problems) ? problems : [];
+    problemsCodes.forEach((code) => {
+      const normalized = String(code).trim();
+      if (normalized) {
+        problemsCounts.set(
+          normalized,
+          (problemsCounts.get(normalized) || 0) + 1
+        );
+      }
+    });
+
+    // New diagnosis codes counting
+    const newDiagnosis = getDetail(c, "new_diagnosis");
+    const newDiagnosisCodes = Array.isArray(newDiagnosis) ? newDiagnosis : [];
+    newDiagnosisCodes.forEach((code) => {
+      const normalized = String(code).trim();
+      if (normalized) {
+        newDiagnosisCounts.set(
+          normalized,
+          (newDiagnosisCounts.get(normalized) || 0) + 1
+        );
+      }
+    });
+
+    // Referrals stored as ReferrenceEntry[]: each entry is { [specialtyCode]: string[] }
+    const referrence = getDetail(c, "referrence");
+    const referrenceEntries = Array.isArray(referrence)
+      ? referrence.filter(
+          (v): v is Record<string, unknown> =>
+            v !== null && typeof v === "object" && !Array.isArray(v)
+        )
+      : [];
+
+    // Count each referrence specialty and its paired ICPC-2 motives
+    referrenceEntries.forEach((entry) => {
+      const pair = Object.entries(entry)[0];
+      if (!pair) return;
+      const [specialty, motives] = pair;
+
+      referralCounts.set(
+        specialty,
+        (referralCounts.get(specialty) || 0) + 1
+      );
+
+      // Support string[] (new format); also handle legacy string for backward compat
+      const motiveList = Array.isArray(motives)
+        ? motives
+        : typeof motives === "string" && motives.trim()
+          ? [motives]
+          : [];
+
+      motiveList.forEach((motive) => {
+        if (typeof motive === "string" && motive.trim().length > 0) {
+          if (!referralMotiveCounts.has(specialty)) {
+            referralMotiveCounts.set(specialty, new Map<string, number>());
+          }
+          const motiveMap = referralMotiveCounts.get(specialty)!;
+          const normalized = motive.trim();
+          motiveMap.set(normalized, (motiveMap.get(normalized) || 0) + 1);
+        }
+      });
+    });
+  });
+
+  // Patient-level metrics: each NOC counts once, using its latest consultation
+  // in the selected window (see latestPerNoc).
+  const latestConsultations = latestPerNoc(consultations);
+  const totalPatients = latestConsultations.length;
+  latestConsultations.forEach((c) => {
+    // Age calculations (average age and age ranges)
+    if (c.age !== null && c.age !== undefined && c.age_unit) {
+      const ageYears = ageToYears(c.age, c.age_unit);
+      totalAgeInYears += ageYears;
+      validAgeCount += 1;
+
+      const age = Math.floor(ageYears);
+      const bucket = ageRangeBuckets.find((b) =>
+        b.max !== undefined ? age >= b.min && age <= b.max : age >= b.min
+      );
+      if (bucket) bucket.count += 1;
+    }
+
+    // Sex counting
+    if (c.sex) {
+      sexCounts.set(c.sex, (sexCounts.get(c.sex) || 0) + 1);
     }
 
     // Smoker counting
@@ -299,6 +434,26 @@ export function calculateMetrics(
       );
     }
 
+    // IMC (details.imc is a number): WHO bucket; missing/invalid is left out
+    const imc = getDetail(c, "imc");
+    if (typeof imc === "number" && Number.isFinite(imc) && imc > 0) {
+      const bucket = IMC_BUCKETS.find((b) => imc < b.max)!.key;
+      imcCounts.set(bucket, (imcCounts.get(bucket) || 0) + 1);
+    }
+
+    // Cancer screenings (only patients aged 40-76 carry the field)
+    const countScreening = (counts: Map<string, number>, key: string) => {
+      const value = getDetail(c, key);
+      if (
+        typeof value === "string" &&
+        (SCREENING_VALUES as readonly string[]).includes(value)
+      ) {
+        counts.set(value, (counts.get(value) || 0) + 1);
+      }
+    };
+    countScreening(colorectalScreeningCounts, "colorectal_screening");
+    countScreening(breastScreeningCounts, "breast_screening");
+
     // Idosos ≥ 65: single selects count their option value
     const countOption = (counts: Map<string, number>, key: string) => {
       const value = getDetail(c, key);
@@ -325,85 +480,8 @@ export function calculateMetrics(
         );
       });
     }
-
-    // Diagnosis codes counting
-    const diagnosis = getDetail(c, "diagnosis");
-    const diagnosisCodes = Array.isArray(diagnosis) ? diagnosis : [];
-    diagnosisCodes.forEach((code) => {
-      const normalized = String(code).trim();
-      if (normalized) {
-        diagnosisCounts.set(
-          normalized,
-          (diagnosisCounts.get(normalized) || 0) + 1
-        );
-      }
-    });
-
-    // Problems codes counting
-    const problems = getDetail(c, "problems");
-    const problemsCodes = Array.isArray(problems) ? problems : [];
-    problemsCodes.forEach((code) => {
-      const normalized = String(code).trim();
-      if (normalized) {
-        problemsCounts.set(
-          normalized,
-          (problemsCounts.get(normalized) || 0) + 1
-        );
-      }
-    });
-
-    // New diagnosis codes counting
-    const newDiagnosis = getDetail(c, "new_diagnosis");
-    const newDiagnosisCodes = Array.isArray(newDiagnosis) ? newDiagnosis : [];
-    newDiagnosisCodes.forEach((code) => {
-      const normalized = String(code).trim();
-      if (normalized) {
-        newDiagnosisCounts.set(
-          normalized,
-          (newDiagnosisCounts.get(normalized) || 0) + 1
-        );
-      }
-    });
-
-    // Referrals stored as ReferrenceEntry[]: each entry is { [specialtyCode]: string[] }
-    const referrence = getDetail(c, "referrence");
-    const referrenceEntries = Array.isArray(referrence)
-      ? referrence.filter(
-          (v): v is Record<string, unknown> =>
-            v !== null && typeof v === "object" && !Array.isArray(v)
-        )
-      : [];
-
-    // Count each referrence specialty and its paired ICPC-2 motives
-    referrenceEntries.forEach((entry) => {
-      const pair = Object.entries(entry)[0];
-      if (!pair) return;
-      const [specialty, motives] = pair;
-
-      referralCounts.set(
-        specialty,
-        (referralCounts.get(specialty) || 0) + 1
-      );
-
-      // Support string[] (new format); also handle legacy string for backward compat
-      const motiveList = Array.isArray(motives)
-        ? motives
-        : typeof motives === "string" && motives.trim()
-          ? [motives]
-          : [];
-
-      motiveList.forEach((motive) => {
-        if (typeof motive === "string" && motive.trim().length > 0) {
-          if (!referralMotiveCounts.has(specialty)) {
-            referralMotiveCounts.set(specialty, new Map<string, number>());
-          }
-          const motiveMap = referralMotiveCounts.get(specialty)!;
-          const normalized = motive.trim();
-          motiveMap.set(normalized, (motiveMap.get(normalized) || 0) + 1);
-        }
-      });
-    });
   });
+
   // Calculate final metrics using data from single-pass iteration
   const averageAge = validAgeCount > 0 ? totalAgeInYears / validAgeCount : 0;
 
@@ -470,6 +548,25 @@ export function calculateMetrics(
   const byDrugs = Array.from(drugsCounts.entries()).map(([drugs, count]) => ({
     drugs,
     count,
+  }));
+
+  const byImc = IMC_BUCKETS.filter((b) => imcCounts.has(b.key)).map((b) => ({
+    imc: b.key,
+    count: imcCounts.get(b.key)!,
+  }));
+
+  const byColorectalScreening = SCREENING_VALUES.filter((v) =>
+    colorectalScreeningCounts.has(v)
+  ).map((v) => ({
+    colorectalScreening: v,
+    count: colorectalScreeningCounts.get(v)!,
+  }));
+
+  const byBreastScreening = SCREENING_VALUES.filter((v) =>
+    breastScreeningCounts.has(v)
+  ).map((v) => ({
+    breastScreening: v,
+    count: breastScreeningCounts.get(v)!,
   }));
 
   const byFamilyType = Array.from(familyTypeCounts.entries()).map(
@@ -549,6 +646,7 @@ export function calculateMetrics(
 
   return {
     totalConsultations,
+    totalPatients,
     averageAge,
     byAgeRange,
     bySex,
@@ -562,6 +660,9 @@ export function calculateMetrics(
 byVaccinationPlan,
     byAlcohol,
     byDrugs,
+    byImc,
+    byColorectalScreening,
+    byBreastScreening,
     byFamilyType,
     bySchoolLevel,
     byProfessionalSituation,
@@ -578,5 +679,8 @@ byVaccinationPlan,
     byProblems,
     byNewDiagnosis,
     byReferral,
+    ...calculateHtaMetrics(consultations),
+    ...calculateDmMetrics(consultations),
+    ...calculateSmMetrics(consultations),
   };
 }

@@ -4,7 +4,12 @@ import type {
 } from "@/components/filters/types";
 import type { Specialty } from "@/lib/api/specialties";
 import type { ConsultationsFilters } from "@/lib/api/consultations";
-import { COMMON_CONSULTATION_FIELDS, MGF_FIELDS } from "@/constants";
+import {
+  COMMON_CONSULTATION_FIELDS,
+  MGF_CONSULTATION_TYPE_SECTIONS,
+  MGF_FIELDS,
+  SM_FILTER_KEYS,
+} from "@/constants";
 import type { SpecialtyFieldOption } from "@/constants";
 
 // Re-export for convenience
@@ -125,6 +130,10 @@ function mapEnabledFieldsToSetterFields(
       case "vaccination_plan":
       case "alcohol":
       case "drugs":
+      case "trimestre":
+      case "gravidez_planeada":
+      case "consulta_pre_concepcional":
+      case "alto_risco":
         setterFields.push(field);
         break;
     }
@@ -372,6 +381,26 @@ export function buildFilterBadgeConfigs(params: {
   return badges;
 }
 
+const isSmFilterKey = (key: string): boolean =>
+  (SM_FILTER_KEYS as readonly string[]).includes(key);
+
+/**
+ * Fields that are filterable but stored in a type-specific section rather than
+ * in MGF_FIELDS: the Saúde Materna history fields in SM_FILTER_KEYS.
+ */
+const TYPE_SPECIFIC_FILTER_FIELDS = (
+  MGF_CONSULTATION_TYPE_SECTIONS.sm ?? []
+).flatMap((section) => section.fields.filter((f) => isSmFilterKey(f.key)));
+
+/**
+ * Filter-popover section of a field: the Saúde Materna fields have their own
+ * section, the others use their MGF_FIELDS section (null when they have none).
+ */
+export function getFilterSection(fieldKey: string): string | null {
+  if (isSmFilterKey(fieldKey)) return "maternal_health";
+  return MGF_FIELDS.find((f) => f.key === fieldKey)?.section ?? null;
+}
+
 // Generic field helpers
 export function getFieldOptions(fieldKey: string): SpecialtyFieldOption[] {
   // Search in COMMON_CONSULTATION_FIELDS first, then MGF_FIELDS
@@ -380,7 +409,9 @@ export function getFieldOptions(fieldKey: string): SpecialtyFieldOption[] {
     return commonField.options;
   }
 
-  const mgfField = MGF_FIELDS.find((field) => field.key === fieldKey);
+  const mgfField =
+    MGF_FIELDS.find((field) => field.key === fieldKey) ??
+    TYPE_SPECIFIC_FILTER_FIELDS.find((field) => field.key === fieldKey);
   return mgfField?.options || [];
 }
 
@@ -402,7 +433,9 @@ export function getFieldLabel(fieldKey: string, value: string): string {
     }
   }
 
-  const mgfField = MGF_FIELDS.find((field) => field.key === fieldKey);
+  const mgfField =
+    MGF_FIELDS.find((field) => field.key === fieldKey) ??
+    TYPE_SPECIFIC_FILTER_FIELDS.find((field) => field.key === fieldKey);
   if (mgfField?.options) {
     // Handle code-search fields (code/description) vs select fields (value/label)
     if (mgfField.type === "code-search") {
@@ -423,7 +456,7 @@ export function getFieldLabel(fieldKey: string, value: string): string {
 
 
 // Helper to get field metadata
-function getFieldMetadata(fieldKey: string): { label: string; hasOptions: boolean } | null {
+export function getFieldMetadata(fieldKey: string): { label: string; hasOptions: boolean } | null {
   // Search in COMMON_CONSULTATION_FIELDS first, then MGF_FIELDS
   const commonField = COMMON_CONSULTATION_FIELDS.find((field) => field.key === fieldKey);
   if (commonField) {
@@ -433,7 +466,9 @@ function getFieldMetadata(fieldKey: string): { label: string; hasOptions: boolea
     };
   }
 
-  const mgfField = MGF_FIELDS.find((field) => field.key === fieldKey);
+  const mgfField =
+    MGF_FIELDS.find((field) => field.key === fieldKey) ??
+    TYPE_SPECIFIC_FILTER_FIELDS.find((field) => field.key === fieldKey);
   if (mgfField) {
     return {
       label: mgfField.label,

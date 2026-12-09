@@ -8,7 +8,10 @@ import {
 import { cn } from "@/utils/utils";
 
 interface InfoTooltipProps {
-  /** Explanation text shown on hover/focus; also used as the accessible name. */
+  /**
+   * Explanation text shown on hover/focus; also used as the accessible name.
+   * Line breaks are kept, so "• " lines render as a bullet list.
+   */
   children: string;
   className?: string;
   side?: "top" | "right" | "bottom" | "left";
@@ -39,7 +42,7 @@ export function InfoTooltip({
           <IconInfoCircle className="h-4 w-4" aria-hidden />
         </button>
       </TooltipTrigger>
-      <TooltipContent side={side} className="max-w-xs text-xs leading-relaxed">
+      <TooltipContent side={side} className="max-w-xs whitespace-pre-line text-xs leading-relaxed">
         {children}
       </TooltipContent>
     </Tooltip>
