@@ -122,14 +122,27 @@ describe("calculateDmMetrics — HbA1c", () => {
 });
 
 describe("calculateDmMetrics — medications", () => {
-  it("counts each medication per patient, in option order", () => {
+  it("counts each medication per patient, highest first", () => {
     const m = calculateDmMetrics([
       dmHistory({ medicamentos: ["insulina", "biaguan"] }),
-      dmHistory({ medicamentos: ["biaguan"] }),
+      dmHistory({ medicamentos: ["insulina"] }),
+      dmHistory({ medicamentos: ["insulina", "sulfoni"] }),
+      dmHistory({ medicamentos: ["sulfoni"] }),
     ]);
     expect(m.byDmMedication).toEqual([
-      { medication: "biaguan", count: 2 },
-      { medication: "insulina", count: 1 },
+      { medication: "insulina", count: 3 },
+      { medication: "sulfoni", count: 2 },
+      { medication: "biaguan", count: 1 },
+    ]);
+  });
+
+  it("breaks medication ties in option order", () => {
+    const m = calculateDmMetrics([
+      dmHistory({ medicamentos: ["insulina", "biaguan"] }),
+    ]);
+    expect(m.byDmMedication.map((e) => e.medication)).toEqual([
+      "biaguan",
+      "insulina",
     ]);
   });
 
@@ -176,15 +189,15 @@ describe("calculateDmMetrics — medications", () => {
 });
 
 describe("calculateDmMetrics — complications", () => {
-  it("counts each complication per patient", () => {
+  it("counts each complication per patient, highest first", () => {
     const m = calculateDmMetrics([
       dmHistory({ complicacoes: ["microvasculares", "macrovascular"] }),
       dmHistory({ complicacoes: ["macrovascular"] }),
       dmHistory({ complicacoes: [] }),
     ]);
     expect(m.byDmComplication).toEqual([
-      { complication: "microvasculares", count: 1 },
       { complication: "macrovascular", count: 2 },
+      { complication: "microvasculares", count: 1 },
     ]);
   });
 });

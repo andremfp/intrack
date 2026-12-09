@@ -100,7 +100,7 @@ describe("ConsultationsTab", () => {
   it("shows the HTA cards with readable labels", () => {
     renderTab();
     fireEvent.click(screen.getByRole("button", { name: /Hipertensão Arterial/ }));
-    expect(screen.getByText("Controlo Tensional")).toBeInTheDocument();
+    expect(screen.getByText("Tensão Arterial")).toBeInTheDocument();
     expect(screen.getByText("Nº de Medicamentos")).toBeInTheDocument();
     expect(screen.getByText("Não controlada (PAS ≥ 140 ou PAD ≥ 90)")).toBeInTheDocument();
     expect(screen.getByText("2 medicamentos")).toBeInTheDocument();

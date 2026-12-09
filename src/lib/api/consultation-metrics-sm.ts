@@ -17,6 +17,7 @@ export interface SmMetrics {
   bySmGestationalAge: Array<{ bucket: GestationalAgeBucket; count: number }>;
   /** Patients per number of surveillance visits. */
   bySmSurveillance: Array<{ bucket: SurveillanceBucket; count: number }>;
+  /** Consultations (not patients) per trimester. */
   bySmTrimester: Array<{ trimester: string; count: number }>;
   bySmPlannedPregnancy: Array<{ value: string; count: number }>;
   bySmPreconceptionConsult: Array<{ value: string; count: number }>;
@@ -113,6 +114,8 @@ function ordered<K extends string>(
  * Saúde Materna metrics: each NOC counts once, using its latest consultation
  * in the window that carries `sm.history`. If that consultation lacks a value
  * the NOC is left out of that metric. Unknown option values are ignored.
+ * Exception: the trimester counts every consultation with `sm.history`, since
+ * a pregnancy has a consultation in each trimester.
  */
 export function calculateSmMetrics(
   consultations: readonly ConsultationMGFRow[]
@@ -142,6 +145,11 @@ export function calculateSmMetrics(
     }
   };
 
+  // Trimester is a consultation-level metric: no dedupe.
+  for (const history of data.values()) {
+    countOption(trimester, history.trimestre, TRIMESTER_VALUES);
+  }
+
   for (const row of latest) {
     const history = data.get(row)!;
 
@@ -151,7 +159,6 @@ export function calculateSmMetrics(
     const visits = classifySurveillance(history.n_consultas_vigilancia);
     if (visits) increment(surveillance, visits);
 
-    countOption(trimester, history.trimestre, TRIMESTER_VALUES);
     countOption(planned, history.gravidez_planeada, PLANNED_VALUES);
     countOption(
       preconception,

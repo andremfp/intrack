@@ -1,16 +1,18 @@
 import type { Tables } from "@/schema";
 import { MGF_CONSULTATION_TYPE_SECTIONS } from "@/constants";
 import { latestPerNoc } from "./consultation-metrics-latest";
+import { byCountDesc } from "./consultation-metrics-order";
 
 type ConsultationMGFRow = Tables<"consultations_mgf">;
 
 export type BpControl = "controlled" | "elevated" | "uncontrolled";
 
 export interface HtaMetrics {
-  /** Patients per HTA medication (a patient can take several). */
+  /** Patients per HTA medication (a patient can take several), highest first. */
   byHtaMedication: Array<{ medication: string; count: number }>;
-  /** Patients per number of medications: 0, 1, 2, 3, 4+. */
+  /** Patients per number of medications: 1, 2, 3, 4+ (none = not hypertensive). */
   byHtaMedicationCount: Array<{ bucket: string; count: number }>;
+  /** Highest first. */
   byHtaComplication: Array<{ complication: string; count: number }>;
   /** Patients per blood pressure control class. */
   byHtaBpControl: Array<{ control: BpControl; count: number }>;
@@ -25,8 +27,11 @@ export function getEmptyHtaMetrics(): HtaMetrics {
   };
 }
 
-/** Number-of-medications buckets, in display order. */
-const MED_COUNT_BUCKETS = ["0", "1", "2", "3", "4+"] as const;
+/**
+ * Number-of-medications buckets, in display order. There is no "0": a patient
+ * on no HTA medication is not treated for hypertension, so is not counted.
+ */
+const MED_COUNT_BUCKETS = ["1", "2", "3", "4+"] as const;
 const BP_CONTROL_ORDER: readonly BpControl[] = [
   "controlled",
   "elevated",
@@ -115,8 +120,8 @@ export function classifyBloodPressure(
 /**
  * HTA metrics: each NOC counts once, using its latest consultation in the
  * window that carries an HTA history block. If that consultation lacks a value
- * (e.g. no blood pressure) the NOC is left out of that metric. A medication or
- * complication multi-select with no selection counts as zero selected.
+ * (e.g. no blood pressure) the NOC is left out of that metric. A NOC on no
+ * medication is left out of the medication count (it is not treated for HTA).
  */
 export function calculateHtaMetrics(
   consultations: readonly ConsultationMGFRow[]
@@ -140,10 +145,12 @@ export function calculateHtaMetrics(
 
     const medications = selected(history.get("medicamentos"), MEDICATION_VALUES);
     medications.forEach((m) => increment(medicationCounts, m));
-    increment(
-      medCountBuckets,
-      medications.length >= 4 ? "4+" : String(medications.length)
-    );
+    if (medications.length > 0) {
+      increment(
+        medCountBuckets,
+        medications.length >= 4 ? "4+" : String(medications.length)
+      );
+    }
 
     selected(history.get("complicacoes"), COMPLICATION_VALUES).forEach((c) =>
       increment(complicationCounts, c)
@@ -157,21 +164,15 @@ export function calculateHtaMetrics(
   }
 
   return {
-    byHtaMedication: MEDICATION_VALUES.filter((v) =>
-      medicationCounts.has(v)
-    ).map((medication) => ({
-      medication,
-      count: medicationCounts.get(medication)!,
-    })),
+    byHtaMedication: byCountDesc(MEDICATION_VALUES, medicationCounts).map(
+      ({ key, count }) => ({ medication: key, count })
+    ),
     byHtaMedicationCount: MED_COUNT_BUCKETS.filter((b) =>
       medCountBuckets.has(b)
     ).map((bucket) => ({ bucket, count: medCountBuckets.get(bucket)! })),
-    byHtaComplication: COMPLICATION_VALUES.filter((v) =>
-      complicationCounts.has(v)
-    ).map((complication) => ({
-      complication,
-      count: complicationCounts.get(complication)!,
-    })),
+    byHtaComplication: byCountDesc(COMPLICATION_VALUES, complicationCounts).map(
+      ({ key, count }) => ({ complication: key, count })
+    ),
     byHtaBpControl: BP_CONTROL_ORDER.filter((c) => bpCounts.has(c)).map(
       (control) => ({ control, count: bpCounts.get(control)! })
     ),

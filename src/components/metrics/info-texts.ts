@@ -23,27 +23,33 @@ export const METRICS_INFO = {
     "Soma das consultas com tipologia registada. Por isso pode ser superior ao total da página Geral, que exclui AM.",
   unitField: (field: string) =>
     `Consultas com registo de “${field}”. Consultas sem este campo não aparecem.`,
-  // Patient-level cards: deduped by NOC (see latestPerNoc).
+  // Patient-level cards: deduped by NOC (see latestPerNoc). Tooltips use
+  // "• " lines for lists; InfoTooltip keeps the line breaks.
   unitPatientField: (field: string) =>
-    `Utentes (NOC) com registo de “${field}” na sua consulta mais recente no período. Cada NOC conta uma só vez.`,
+    `Utentes (NOC) com registo de “${field}”.\n• Usa a consulta mais recente de cada NOC no período\n• Cada NOC conta uma só vez`,
   unitImc:
-    "Utentes (NOC) com IMC registado na sua consulta mais recente no período, por classe da OMS. Cada NOC conta uma só vez.",
+    "Utentes (NOC) com IMC registado, por classe da OMS.\n• Usa a consulta mais recente de cada NOC no período\n• Cada NOC conta uma só vez",
   unitScreening: (field: string) =>
-    `Utentes (NOC) dos 40 aos 76 anos com registo de “${field}” na sua consulta mais recente no período. Cada NOC conta uma só vez.`,
+    `Utentes (NOC) dos 40 aos 76 anos com registo de “${field}”.\n• Usa a consulta mais recente de cada NOC no período\n• Cada NOC conta uma só vez`,
   // HTA cards: deduped by NOC over consultations with HTA history
   // (Hipertensão Arterial, Saúde do Adulto and Diabetes).
   unitHta: (what: string) =>
-    `Utentes (NOC) ${what}, na sua consulta mais recente com historial de HTA no período. Cada NOC conta uma só vez; NOC sem este registo não aparecem.`,
+    `Utentes (NOC) ${what}.\n• Usa a consulta mais recente de cada NOC com historial de HTA no período\n• Cada NOC conta uma só vez\n• NOC sem este registo não aparecem`,
   unitHtaBp:
-    "Utentes (NOC) por controlo da tensão arterial na sua consulta mais recente com historial de HTA no período: controlada (PAS ≤ 120 e PAD ≤ 70), não controlada (PAS ≥ 140 ou PAD ≥ 90), elevada nos restantes casos. Com apenas um valor registado, usa esse valor.",
+    "Utentes (NOC) por tensão arterial.\n• Controlada: PAS ≤ 120 e PAD ≤ 70\n• Não controlada: PAS ≥ 140 ou PAD ≥ 90\n• Elevada: nos restantes casos\n• Com apenas um valor registado, usa esse valor\n• Usa a consulta mais recente de cada NOC com historial de HTA no período; cada NOC conta uma só vez",
+  unitHtaMedicationCount:
+    "Utentes (NOC) por número de medicamentos de HTA.\n• NOC sem medicação não contam: sem medicação não há tratamento de HTA\n• Usa a consulta mais recente de cada NOC com historial de HTA no período\n• Cada NOC conta uma só vez",
   // Diabetes cards: deduped by NOC over consultations with diabetes data.
   unitDm: (what: string) =>
-    `Utentes (NOC) ${what}, na sua consulta mais recente com dados de Diabetes no período. Cada NOC conta uma só vez; NOC sem este registo não aparecem.`,
+    `Utentes (NOC) ${what}.\n• Usa a consulta mais recente de cada NOC com dados de Diabetes no período\n• Cada NOC conta uma só vez\n• NOC sem este registo não aparecem`,
   unitDmHbA1c:
-    "Utentes (NOC) por classe de HbA1c (≤ 6,5%, > 6,5% a ≤ 8%, > 8%) na sua consulta mais recente com dados de Diabetes no período. Cada NOC conta uma só vez; NOC sem HbA1c não aparecem.",
-  // Saúde Materna cards: deduped by NOC over consultations with SM history.
+    "Utentes (NOC) por classe de HbA1c.\n• ≤ 6,5%\n• > 6,5% a ≤ 8%\n• > 8%\n• Usa a consulta mais recente de cada NOC com dados de Diabetes no período; cada NOC conta uma só vez\n• NOC sem HbA1c não aparecem",
+  // Saúde Materna cards: deduped by NOC over consultations with SM history,
+  // except the trimester, which counts consultations.
   unitSm: (what: string) =>
-    `Utentes (NOC) ${what}, na sua consulta mais recente com historial de Saúde Materna no período. Cada NOC conta uma só vez; NOC sem este registo não aparecem.`,
+    `Utentes (NOC) ${what}.\n• Usa a consulta mais recente de cada NOC com historial de Saúde Materna no período\n• Cada NOC conta uma só vez\n• NOC sem este registo não aparecem`,
+  unitSmConsultations: (field: string) =>
+    `Consultas de Saúde Materna com registo de “${field}”.\n• Conta todas as consultas, incluindo as repetidas do mesmo NOC\n• Consultas sem este campo não aparecem`,
   referrals:
     "Conta cada referenciação registada. Uma consulta pode ter várias, por isso o total pode exceder o número de consultas.",
   icpc2:

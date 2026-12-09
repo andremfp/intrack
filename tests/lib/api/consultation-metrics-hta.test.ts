@@ -97,18 +97,28 @@ describe("calculateHtaMetrics — eligibility", () => {
 });
 
 describe("calculateHtaMetrics — medications", () => {
-  it("counts each medication per patient, in option order", () => {
+  it("counts each medication per patient, highest first", () => {
     const m = calculateHtaMetrics([
       htaRow({ medicamentos: ["ara", "ieca"] }),
+      htaRow({ medicamentos: ["ara"] }),
+      htaRow({ medicamentos: ["ara", "beta_bloq"] }),
       htaRow({ medicamentos: ["ieca"] }),
     ]);
     expect(m.byHtaMedication).toEqual([
+      { medication: "ara", count: 3 },
       { medication: "ieca", count: 2 },
-      { medication: "ara", count: 1 },
+      { medication: "beta_bloq", count: 1 },
     ]);
   });
 
-  it("buckets the number of medications as 0, 1, 2, 3, 4+ (0 included)", () => {
+  it("breaks medication ties in option order", () => {
+    const m = calculateHtaMetrics([
+      htaRow({ medicamentos: ["ara", "ieca"] }),
+    ]);
+    expect(m.byHtaMedication.map((e) => e.medication)).toEqual(["ieca", "ara"]);
+  });
+
+  it("buckets the number of medications as 1, 2, 3, 4+ and leaves out patients on none", () => {
     const m = calculateHtaMetrics([
       htaRow({ medicamentos: [] }),
       htaRow({ ultima_pas: 130 }), // no selection on an eligible row = 0
@@ -121,7 +131,6 @@ describe("calculateHtaMetrics — medications", () => {
       }),
     ]);
     expect(m.byHtaMedicationCount).toEqual([
-      { bucket: "0", count: 2 },
       { bucket: "1", count: 1 },
       { bucket: "2", count: 1 },
       { bucket: "3", count: 1 },
@@ -140,23 +149,20 @@ describe("calculateHtaMetrics — medications", () => {
       htaRow({ medicamentos: "ieca" }),
     ]);
     expect(m.byHtaMedication).toEqual([{ medication: "ieca", count: 1 }]);
-    expect(m.byHtaMedicationCount).toEqual([
-      { bucket: "0", count: 1 },
-      { bucket: "1", count: 1 },
-    ]);
+    expect(m.byHtaMedicationCount).toEqual([{ bucket: "1", count: 1 }]);
   });
 });
 
 describe("calculateHtaMetrics — complications", () => {
-  it("counts each complication per patient", () => {
+  it("counts each complication per patient, highest first", () => {
     const m = calculateHtaMetrics([
       htaRow({ complicacoes: ["microvasculares", "macrovascular"] }),
       htaRow({ complicacoes: ["macrovascular"] }),
       htaRow({ complicacoes: [] }),
     ]);
     expect(m.byHtaComplication).toEqual([
-      { complication: "microvasculares", count: 1 },
       { complication: "macrovascular", count: 2 },
+      { complication: "microvasculares", count: 1 },
     ]);
   });
 });

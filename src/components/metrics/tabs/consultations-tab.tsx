@@ -383,7 +383,7 @@ export function ConsultationsTab({
           </CollapsibleTrigger>
           <CollapsibleContent className="mt-2 grid gap-3 grid-cols-1 lg:grid-cols-2">
             <MetricCard
-              title="Controlo Tensional"
+              title="Tensão Arterial"
               info={METRICS_INFO.unitHtaBp}
               data={metrics.byHtaBpControl}
               getKey={(item) => item.control}
@@ -391,7 +391,7 @@ export function ConsultationsTab({
             />
             <MetricCard
               title="Nº de Medicamentos"
-              info={METRICS_INFO.unitHta("por número de medicamentos")}
+              info={METRICS_INFO.unitHtaMedicationCount}
               data={metrics.byHtaMedicationCount}
               getKey={(item) => item.bucket}
               getLabel={getMedicationCountLabel}
@@ -480,7 +480,7 @@ export function ConsultationsTab({
           <CollapsibleContent className="mt-2 grid gap-3 grid-cols-1 lg:grid-cols-2">
             <MetricCard
               title="Trimestre"
-              info={METRICS_INFO.unitSm("por trimestre")}
+              info={METRICS_INFO.unitSmConsultations("Trimestre")}
               data={metrics.bySmTrimester}
               getKey={(item) => item.trimester}
               getLabel={(key) => getSmOptionLabel("trimestre", key)}

@@ -158,8 +158,21 @@ describe("calculateSmMetrics", () => {
       // Later row without SM data does not displace the SM one.
       makeRow({ process_number: 7, date: "2024-04-01" }),
     ]);
-    expect(m.bySmTrimester).toEqual([{ trimester: "3t", count: 1 }]);
     expect(m.bySmHighRisk).toEqual([{ value: "sim", count: 1 }]);
+  });
+
+  it("counts trimestre per consultation, not per NOC", () => {
+    const m = calculateSmMetrics([
+      smHistory({ trimestre: "1t" }, { process_number: 7, date: "2024-01-01" }),
+      smHistory({ trimestre: "2t" }, { process_number: 7, date: "2024-03-01" }),
+      smHistory({ trimestre: "2t" }, { process_number: 7, date: "2024-04-01" }),
+      // A later row without SM data is not an SM consultation.
+      makeRow({ process_number: 7, date: "2024-05-01" }),
+    ]);
+    expect(m.bySmTrimester).toEqual([
+      { trimester: "1t", count: 1 },
+      { trimester: "2t", count: 2 },
+    ]);
   });
 
   it("leaves a NOC out of a metric whose value the latest row lacks", () => {
@@ -168,7 +181,6 @@ describe("calculateSmMetrics", () => {
       smHistory({ trimestre: "2t" }, { process_number: 7, date: "2024-02-01" }),
     ]);
     expect(m.bySmHighRisk).toEqual([]);
-    expect(m.bySmTrimester).toEqual([{ trimester: "2t", count: 1 }]);
   });
 
   it("is composed into calculateMetrics", () => {

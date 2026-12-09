@@ -1,6 +1,7 @@
 import type { Tables } from "@/schema";
 import { MGF_CONSULTATION_TYPE_SECTIONS } from "@/constants";
 import { latestPerNoc } from "./consultation-metrics-latest";
+import { byCountDesc } from "./consultation-metrics-order";
 
 type ConsultationMGFRow = Tables<"consultations_mgf">;
 
@@ -10,10 +11,11 @@ export type HbA1cBucket = "le65" | "le8" | "gt8";
 export interface DmMetrics {
   /** Patients per HbA1c class. */
   byDmHbA1c: Array<{ bucket: HbA1cBucket; count: number }>;
-  /** Patients per diabetes medication (a patient can take several). */
+  /** Patients per diabetes medication (a patient can take several), highest first. */
   byDmMedication: Array<{ medication: string; count: number }>;
   /** Patients per number of medications: 0, 1, 2, 3, 4+. */
   byDmMedicationCount: Array<{ bucket: string; count: number }>;
+  /** Highest first. */
   byDmComplication: Array<{ complication: string; count: number }>;
 }
 
@@ -138,20 +140,14 @@ export function calculateDmMetrics(
       bucket,
       count: hba1cCounts.get(bucket)!,
     })),
-    byDmMedication: MEDICATION_VALUES.filter((v) =>
-      medicationCounts.has(v)
-    ).map((medication) => ({
-      medication,
-      count: medicationCounts.get(medication)!,
-    })),
+    byDmMedication: byCountDesc(MEDICATION_VALUES, medicationCounts).map(
+      ({ key, count }) => ({ medication: key, count })
+    ),
     byDmMedicationCount: MED_COUNT_BUCKETS.filter((b) =>
       medCountBuckets.has(b)
     ).map((bucket) => ({ bucket, count: medCountBuckets.get(bucket)! })),
-    byDmComplication: COMPLICATION_VALUES.filter((v) =>
-      complicationCounts.has(v)
-    ).map((complication) => ({
-      complication,
-      count: complicationCounts.get(complication)!,
-    })),
+    byDmComplication: byCountDesc(COMPLICATION_VALUES, complicationCounts).map(
+      ({ key, count }) => ({ complication: key, count })
+    ),
   };
 }
