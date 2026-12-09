@@ -5,6 +5,7 @@ import type {
 } from "@/lib/api/consultations";
 import type { Specialty } from "@/lib/api/specialties";
 import { normalizeToISODate } from "@/utils/utils";
+import { SM_FILTER_KEYS } from "@/constants";
 import { generatePrettyFilterLabel } from "@/components/filters/helpers";
 
 const ELDERLY_FILTER_KEYS = [
@@ -14,6 +15,8 @@ const ELDERLY_FILTER_KEYS = [
   "caregiver",
   "polypharmacy",
 ] as const;
+
+const SCREENING_FILTER_KEYS = ["colorectal_screening", "breast_screening"] as const;
 
 /**
  * Gets a field value from a consultation object.
@@ -103,6 +106,16 @@ export function buildFiltersSummary(
   }
   // Idosos ≥ 65 card: shown with the field and option labels
   for (const key of ELDERLY_FILTER_KEYS) {
+    const label = generatePrettyFilterLabel(key, currentFilters[key]);
+    if (label) parts.push(label);
+  }
+  // História Clínica screening fields: same field and option labels
+  for (const key of SCREENING_FILTER_KEYS) {
+    const label = generatePrettyFilterLabel(key, currentFilters[key]);
+    if (label) parts.push(label);
+  }
+  // Saúde Materna fields
+  for (const key of SM_FILTER_KEYS) {
     const label = generatePrettyFilterLabel(key, currentFilters[key]);
     if (label) parts.push(label);
   }

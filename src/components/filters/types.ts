@@ -23,13 +23,19 @@ export type FilterFieldType =
   | "social_vulnerability"
   | "caregiver"
   | "polypharmacy"
+  | "colorectal_screening"
+  | "breast_screening"
   | "family_type"
   | "school_level"
   | "professional_situation"
   | "profession"
   | "vaccination_plan"
   | "alcohol"
-  | "drugs";
+  | "drugs"
+  | "trimestre"
+  | "gravidez_planeada"
+  | "consulta_pre_concepcional"
+  | "alto_risco";
 
 // UI configuration for filter display - specifies which filters to show and how
 export interface FilterUIConfig {

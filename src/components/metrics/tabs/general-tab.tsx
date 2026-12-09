@@ -10,6 +10,8 @@ import { mapEnabledFieldsToDataFields } from "../helpers";
 import { EmptyMetricsState } from "../empty-metrics-state";
 import { MetricsToolbar } from "../metrics-toolbar";
 import { METRICS_INFO } from "../info-texts";
+import { Card } from "@/components/ui/card";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 
 export function GeneralTab({
   userId,
@@ -75,7 +77,7 @@ export function GeneralTab({
   }
 
   return (
-    <div className="flex flex-col h-full min-h-0 gap-3 pt-4 px-1">
+    <div className="flex flex-col h-full min-h-0 gap-3 pt-4 pb-6 px-1">
       <MetricsToolbar
         filterConfig={filterConfig}
         hasActiveFilters={!!hasActiveFilters}
@@ -89,17 +91,35 @@ export function GeneralTab({
         filters={filters}
       />
 
-      {/* Key metrics charts: keep side-by-side even on small screens */}
+      <p className="text-xs text-muted-foreground flex-shrink-0">
+        {METRICS_INFO.generalScope}
+      </p>
+
+      {/* Consultations are counted per visit; the donuts below count patients. */}
+      <Card
+        data-testid="total-consultations"
+        className="flex-shrink-0 items-center gap-1 py-4 text-center"
+      >
+        <span className="text-5xl font-bold leading-none tabular-nums">
+          {metrics.totalConsultations.toLocaleString()}
+        </span>
+        <div className="flex items-center gap-1.5 text-sm font-medium">
+          Consultas Realizadas
+          <InfoTooltip>{METRICS_INFO.generalConsultations}</InfoTooltip>
+        </div>
+      </Card>
+
+      {/* Patient charts (latest consultation per NOC): side-by-side even on small screens */}
       <div className="grid gap-3 grid-cols-2 flex-shrink-0">
         <div className="relative" ref={totalChartRef}>
           <DonutCenterChart
-            title="Total Consultas"
-            info={METRICS_INFO.generalTotal}
+            title="Utentes"
+            info={METRICS_INFO.generalPatients}
             data={metrics.bySex.map((s) => ({ sex: s.sex, count: s.count }))}
             getKey={(i) => i.sex}
             getLabel={(sex) => getSexLabel(String(sex))}
-            centerValue={metrics.totalConsultations.toLocaleString()}
-            centerLabel="Consultas"
+            centerValue={metrics.totalPatients.toLocaleString()}
+            centerLabel="Utentes"
           />
         </div>
         <div className="relative" ref={ageChartRef}>

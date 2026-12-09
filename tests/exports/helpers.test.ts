@@ -551,3 +551,54 @@ describe("buildMetricsExportSheets — Idosos ≥ 65 sheets", () => {
     expect(empty.find((s) => s.sheetName === "Cuidador")).toBeUndefined();
   });
 });
+
+describe("mapConsultationsToExportTable — screening columns", () => {
+  const col = (details: Record<string, string>, header: string) => {
+    const { headers, rows } = mapConsultationsToExportTable([
+      makeConsultationMGF({ details }),
+    ]);
+    return rows[0][headers.indexOf(header)];
+  };
+
+  it.each([
+    ["colorectal_screening", "Rastreio Cancro Cólon e Recto"],
+    ["breast_screening", "Rastreio Cancro da Mama"],
+  ])("exports %s with the option label", (key, header) => {
+    expect(col({ [key]: "sim" }, header)).toBe("Sim");
+    expect(col({ [key]: "nao" }, header)).toBe("Não");
+    expect(col({ [key]: "N/A" }, header)).toBe("Não Aplicável");
+    expect(col({}, header)).toBeNull();
+    expect(mapHeaderToKey(header)).toBe(key);
+  });
+});
+
+describe("buildMetricsExportSheets — Geral tab counts patients", () => {
+  const sheets = buildMetricsExportSheets({
+    metrics: {
+      ...getEmptyMetrics(),
+      totalConsultations: 12,
+      totalPatients: 5,
+      averageAge: 40,
+      bySex: [
+        { sex: "f", count: 3 },
+        { sex: "m", count: 2 },
+      ],
+      byAgeRange: [{ range: "18-44", count: 5 }],
+    },
+    metadataRows: [],
+    activeTab: TAB_CONSTANTS.METRICS_SUB_TABS.GENERAL,
+  });
+  const sheet = (name: string) => sheets.find((s) => s.sheetName === name);
+
+  it("lists consultations and patients separately in Resumo", () => {
+    const rows = sheet("Resumo")?.rows;
+    expect(rows).toContainEqual(["Total de consultas", 12]);
+    expect(rows).toContainEqual(["Total de utentes (NOC)", 5]);
+    expect(rows).toContainEqual(["Idade média dos utentes", "40.0"]);
+  });
+
+  it("labels the sex and age sheets as patients", () => {
+    expect(sheet("Sexo")?.headers).toEqual(["Sexo", "Utentes"]);
+    expect(sheet("Faixa etária")?.headers).toEqual(["Faixa", "Utentes"]);
+  });
+});

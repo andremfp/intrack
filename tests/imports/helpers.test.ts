@@ -6,6 +6,7 @@ import {
   isRowEmpty,
   mapImportRowToConsultation,
   parseCsvLine,
+  summarizeImportErrors,
 } from "@/imports/helpers";
 import { mapHeaderToKey } from "@/imports/mapping";
 import { EXCEL_EPOCH, MS_PER_DAY } from "@/imports/constants";
@@ -174,6 +175,41 @@ describe("mapImportRowToConsultation — citologia", () => {
   });
 });
 
+describe("mapImportRowToConsultation — screening fields", () => {
+  const map = (row: Record<string, string>) =>
+    mapImportRowToConsultation(row, Object.keys(row), "user", "spec", "MGF", 1)
+      .details as Record<string, unknown>;
+
+  it.each([
+    ["Rastreio Cancro Cólon e Recto", "colorectal_screening"],
+    ["Rastreio Cancro Colon e Recto", "colorectal_screening"],
+    ["Rastreio Cancro da Mama", "breast_screening"],
+  ])("maps the %s header to %s", (header, key) => {
+    expect(mapHeaderToKey(header)).toBe(key);
+  });
+
+  it.each([
+    ["Sim", "sim"],
+    ["Não", "nao"],
+    ["N/A", "N/A"],
+    ["Não Aplicável", "N/A"],
+  ])("Rastreio %s → %s", (raw, expected) => {
+    expect(map({ "Rastreio Cancro da Mama": raw }).breast_screening).toBe(expected);
+    expect(map({ "Rastreio Cancro Cólon e Recto": raw }).colorectal_screening).toBe(
+      expected,
+    );
+  });
+
+  it("leaves both unset for empty cells", () => {
+    const details = map({
+      "Rastreio Cancro da Mama": "",
+      "Rastreio Cancro Cólon e Recto": "",
+    });
+    expect(details.breast_screening).toBeUndefined();
+    expect(details.colorectal_screening).toBeUndefined();
+  });
+});
+
 // ---------------------------------------------------------------------------
 // mapImportRowToConsultation — MGF number fields beyond process_number/age
 // ---------------------------------------------------------------------------
@@ -336,5 +372,32 @@ describe("mapImportRowToConsultation — type-specific multi-selects", () => {
       map({ "HTA - Medicamentos": "IECA; Banana" }).hta.history
         .medicamentos,
     ).toEqual(["ieca"]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// summarizeImportErrors
+// ---------------------------------------------------------------------------
+
+describe("summarizeImportErrors", () => {
+  it("returns undefined when there are no errors", () => {
+    expect(summarizeImportErrors([])).toBeUndefined();
+  });
+
+  it("lists each distinct reason once", () => {
+    const errors = [
+      { index: 0, error: "Limite" },
+      { index: 1, error: "Limite" },
+      { index: 2, error: "Duplicada" },
+    ];
+    expect(summarizeImportErrors(errors)).toBe("Limite Duplicada");
+  });
+
+  it("caps the number of reasons shown", () => {
+    const errors = ["a", "b", "c", "d"].map((error, index) => ({
+      index,
+      error,
+    }));
+    expect(summarizeImportErrors(errors)).toBe("a b c");
   });
 });

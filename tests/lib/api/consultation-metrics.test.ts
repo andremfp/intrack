@@ -11,6 +11,10 @@ import {
 // Local factory — null-filled rows; overrides may be null to exercise
 // defensive handling even where the generated view types are non-null
 // ---------------------------------------------------------------------------
+// Each row gets its own NOC by default so rows are never merged by the
+// latest-per-NOC dedupe unless a test pins a shared process_number.
+let nextProcessNumber = 1;
+
 function makeMGFConsultation(
   overrides: ConsultationMGFOverrides = {}
 ): ConsultationMGF {
@@ -18,7 +22,7 @@ function makeMGFConsultation(
     id: crypto.randomUUID(),
     user_id: "u1",
     date: "2024-01-01",
-    process_number: 1,
+    process_number: nextProcessNumber++,
     sex: null,
     age: null,
     age_unit: null,
@@ -50,6 +54,7 @@ describe("getEmptyMetrics", () => {
   it("returns zero totals", () => {
     const m = getEmptyMetrics();
     expect(m.totalConsultations).toBe(0);
+    expect(m.totalPatients).toBe(0);
     expect(m.averageAge).toBe(0);
   });
 
@@ -743,5 +748,267 @@ describe("calculateMetrics — bySocialVulnerability (details.social_vulnerabili
       makeMGFConsultation({ details: { social_vulnerability: "isolamento" } }),
     ]);
     expect(m.bySocialVulnerability).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Latest-per-NOC dedupe: patient-level metrics count each NOC once (latest
+// consultation); consultation-level metrics keep counting the whole history.
+// ---------------------------------------------------------------------------
+describe("calculateMetrics — latest consultation per NOC", () => {
+  const visit = (
+    date: string,
+    overrides: ConsultationMGFOverrides = {}
+  ): ConsultationMGF =>
+    makeMGFConsultation({ process_number: 100, date, ...overrides });
+
+  it("keeps history metrics counting every consultation of a NOC", () => {
+    const m = calculateMetrics([
+      visit("2024-01-01", { sex: "f", type: "SA", presential: true }),
+      visit("2024-02-01", { sex: "f", type: "SA", presential: true }),
+      visit("2024-03-01", { sex: "f", type: "AM", presential: false }),
+    ]);
+    expect(m.totalConsultations).toBe(3);
+    expect(m.byPresential).toContainEqual({ presential: "true", count: 2 });
+    expect(m.byPresential).toContainEqual({ presential: "false", count: 1 });
+  });
+
+  it("counts sex, age ranges and average age once per NOC, using the latest visit", () => {
+    const m = calculateMetrics([
+      visit("2024-01-01", { sex: "m", age: 17, age_unit: "years" }),
+      visit("2024-02-01", { sex: "f", age: 18, age_unit: "years" }),
+      visit("2024-03-01", { sex: "f", age: 20, age_unit: "years" }),
+    ]);
+    expect(m.totalConsultations).toBe(3);
+    expect(m.totalPatients).toBe(1);
+    expect(m.bySex).toEqual([{ sex: "f", count: 1 }]);
+    expect(m.byAgeRange).toEqual([{ range: "18-44", count: 1 }]);
+    expect(m.averageAge).toBe(20);
+  });
+
+  it("never merges rows without a NOC and sums sex slices to totalPatients", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ process_number: null, sex: "f" }),
+      makeMGFConsultation({ process_number: null, sex: "m" }),
+      visit("2024-01-01", { sex: "f" }),
+      visit("2024-02-01", { sex: "f" }),
+    ]);
+    expect(m.totalPatients).toBe(3);
+    expect(m.bySex.reduce((sum, s) => sum + s.count, 0)).toBe(3);
+  });
+
+  it("keeps diagnosis, problems and referrals over the whole history", () => {
+    const m = calculateMetrics([
+      visit("2024-01-01", { details: { diagnosis: ["K86"] } }),
+      visit("2024-02-01", { details: { diagnosis: ["K86"] } }),
+    ]);
+    expect(m.byDiagnosis).toEqual([{ code: "K86", count: 2 }]);
+  });
+
+  it("counts a NOC once on a deduped column metric, using its latest value", () => {
+    const m = calculateMetrics([
+      visit("2024-01-01", { smoker: "sim" }),
+      visit("2024-06-01", { smoker: "nao" }),
+      visit("2024-03-01", { smoker: "sim" }),
+    ]);
+    expect(m.bySmoker).toEqual([{ smoker: "nao", count: 1 }]);
+  });
+
+  it("dedupes the boolean and demographic column metrics", () => {
+    const m = calculateMetrics([
+      visit("2024-01-01", {
+        vaccination_plan: false,
+        alcohol: true,
+        drugs: true,
+        family_type: "nuclear",
+        school_level: "basico",
+        professional_situation: "desempregado",
+      }),
+      visit("2024-02-01", {
+        vaccination_plan: true,
+        alcohol: false,
+        drugs: false,
+        family_type: "monoparental",
+        school_level: "superior",
+        professional_situation: "empregado",
+      }),
+    ]);
+    expect(m.byVaccinationPlan).toEqual([
+      { vaccinationPlan: "true", count: 1 },
+    ]);
+    expect(m.byAlcohol).toEqual([{ alcohol: "false", count: 1 }]);
+    expect(m.byDrugs).toEqual([{ drugs: "false", count: 1 }]);
+    expect(m.byFamilyType).toEqual([{ familyType: "monoparental", count: 1 }]);
+    expect(m.bySchoolLevel).toEqual([{ schoolLevel: "superior", count: 1 }]);
+    expect(m.byProfessionalSituation).toEqual([
+      { professionalSituation: "empregado", count: 1 },
+    ]);
+  });
+
+  it("dedupes planeamento familiar metrics", () => {
+    const m = calculateMetrics([
+      visit("2024-01-01", {
+        details: {
+          contraceptive: "coc",
+          new_contraceptive: "diu",
+          cytology_done: false,
+          cytology_up_to_date: "nao",
+        },
+      }),
+      visit("2024-02-01", {
+        details: {
+          contraceptive: "diu",
+          new_contraceptive: "implante",
+          cytology_done: true,
+          cytology_up_to_date: "sim",
+        },
+      }),
+    ]);
+    expect(m.byContraceptive).toEqual([{ contraceptive: "diu", count: 1 }]);
+    expect(m.byNewContraceptive).toEqual([
+      { newContraceptive: "implante", count: 1 },
+    ]);
+    expect(m.byCytologyDone).toEqual([{ cytologyDone: "true", count: 1 }]);
+    expect(m.byCytologyUpToDate).toEqual([
+      { cytologyUpToDate: "sim", count: 1 },
+    ]);
+  });
+
+  it("dedupes the Idosos ≥ 65 metrics", () => {
+    const m = calculateMetrics([
+      visit("2024-01-01", {
+        details: {
+          functional_dependency: "grave",
+          housing_context: "sozinho",
+          caregiver: "nao",
+          polypharmacy: "nao",
+          social_vulnerability: ["isolamento"],
+        },
+      }),
+      visit("2024-02-01", {
+        details: {
+          functional_dependency: "ligeira",
+          housing_context: "familia",
+          caregiver: "sim",
+          polypharmacy: "sim",
+          social_vulnerability: ["pobreza"],
+        },
+      }),
+    ]);
+    expect(m.byFunctionalDependency).toEqual([
+      { functionalDependency: "ligeira", count: 1 },
+    ]);
+    expect(m.byHousingContext).toEqual([{ housingContext: "familia", count: 1 }]);
+    expect(m.byCaregiver).toEqual([{ caregiver: "sim", count: 1 }]);
+    expect(m.byPolypharmacy).toEqual([{ polypharmacy: "sim", count: 1 }]);
+    expect(m.bySocialVulnerability).toEqual([
+      { socialVulnerability: "pobreza", count: 1 },
+    ]);
+  });
+
+  it("leaves a NOC out of a metric when its latest consultation has no value", () => {
+    const m = calculateMetrics([
+      visit("2024-01-01", { smoker: "sim" }),
+      visit("2024-02-01", { smoker: null }),
+    ]);
+    expect(m.bySmoker).toEqual([]);
+  });
+
+  it("counts different NOCs separately", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ process_number: 1, smoker: "sim" }),
+      makeMGFConsultation({ process_number: 2, smoker: "sim" }),
+      makeMGFConsultation({ process_number: 2, smoker: "sim", date: "2023-01-01" }),
+    ]);
+    expect(m.bySmoker).toEqual([{ smoker: "sim", count: 2 }]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// calculateMetrics — História clínica: IMC (WHO buckets) and cancer screenings
+// ---------------------------------------------------------------------------
+describe("calculateMetrics — byImc (details.imc)", () => {
+  const run = (values: unknown[]) =>
+    calculateMetrics(
+      values.map((imc) => makeMGFConsultation({ details: { imc } as ConsultationMGFOverrides["details"] }))
+    ).byImc;
+
+  it.each([
+    [18.4, "under"],
+    [18.5, "normal"],
+    [24.9, "normal"],
+    [25, "over"],
+    [29.9, "over"],
+    [30, "obese"],
+    [42.3, "obese"],
+  ])("buckets %s as %s", (value, bucket) => {
+    expect(run([value])).toEqual([{ imc: bucket, count: 1 }]);
+  });
+
+  it("lists buckets in WHO order, skipping empty ones", () => {
+    expect(run([31, 22, 22, 17])).toEqual([
+      { imc: "under", count: 1 },
+      { imc: "normal", count: 2 },
+      { imc: "obese", count: 1 },
+    ]);
+  });
+
+  it("leaves out missing, null, non-numeric and non-positive values", () => {
+    expect(run([undefined, null, "abc", NaN, 0, -3])).toEqual([]);
+  });
+
+  it("counts a NOC once, using its latest consultation", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ process_number: 7, date: "2024-01-01", details: { imc: 33 } }),
+      makeMGFConsultation({ process_number: 7, date: "2024-03-01", details: { imc: 24 } }),
+    ]);
+    expect(m.byImc).toEqual([{ imc: "normal", count: 1 }]);
+  });
+
+  it("leaves a NOC out when its latest consultation has no IMC", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ process_number: 7, date: "2024-01-01", details: { imc: 33 } }),
+      makeMGFConsultation({ process_number: 7, date: "2024-03-01", details: {} }),
+    ]);
+    expect(m.byImc).toEqual([]);
+  });
+});
+
+describe.each([
+  ["byColorectalScreening", "colorectalScreening", "colorectal_screening"],
+  ["byBreastScreening", "breastScreening", "breast_screening"],
+] as const)("calculateMetrics — %s (details.%s)", (metric, prop, detail) => {
+  const run = (values: unknown[]) =>
+    calculateMetrics(
+      values.map((v) => makeMGFConsultation({ details: { [detail]: v } as ConsultationMGFOverrides["details"] }))
+    ) as unknown as Record<string, Array<Record<string, unknown>>>;
+
+  it("counts sim / nao / N/A in that order, skipping empty ones", () => {
+    expect(run(["N/A", "nao", "sim", "sim"])[metric]).toEqual([
+      { [prop]: "sim", count: 2 },
+      { [prop]: "nao", count: 1 },
+      { [prop]: "N/A", count: 1 },
+    ]);
+  });
+
+  it("does not count rows without the field or with unknown values", () => {
+    expect(run([undefined, null, "", "talvez", 1])[metric]).toEqual([]);
+  });
+
+  it("counts a NOC once, using its latest consultation", () => {
+    const m = calculateMetrics([
+      makeMGFConsultation({ process_number: 9, date: "2024-01-01", details: { [detail]: "nao" } }),
+      makeMGFConsultation({ process_number: 9, date: "2024-04-01", details: { [detail]: "sim" } }),
+    ]) as unknown as Record<string, Array<Record<string, unknown>>>;
+    expect(m[metric]).toEqual([{ [prop]: "sim", count: 1 }]);
+  });
+});
+
+describe("getEmptyMetrics — História clínica", () => {
+  it("starts the IMC and screening metrics empty", () => {
+    const m = getEmptyMetrics();
+    expect(m.byImc).toEqual([]);
+    expect(m.byColorectalScreening).toEqual([]);
+    expect(m.byBreastScreening).toEqual([]);
   });
 });

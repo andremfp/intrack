@@ -4,6 +4,8 @@ import {
   buildFilterBadgeConfigs,
   createFilterSetters,
   generatePrettyFilterLabel,
+  getFieldOptions,
+  getFilterSection,
   hasValue,
 } from "@/components/filters/helpers";
 import type { Specialty } from "@/lib/api/specialties";
@@ -116,6 +118,30 @@ describe("createFilterSetters", () => {
     expect(setFilter).toHaveBeenCalledWith("cytology_done", false);
     result["cytology_done"](null);
     expect(setFilter).toHaveBeenCalledWith("cytology_done", undefined);
+  });
+
+  it.each(["colorectal_screening", "breast_screening"])(
+    "%s is a string field",
+    (key) => {
+      const setFilter = vi.fn();
+      const result = createFilterSetters({ setFilter, fields: [key as never] })!;
+      result[key]("N/A");
+      expect(setFilter).toHaveBeenCalledWith(key, "N/A");
+    }
+  );
+
+  it.each([
+    "trimestre",
+    "gravidez_planeada",
+    "consulta_pre_concepcional",
+    "alto_risco",
+  ] as const)("%s is a string field", (key) => {
+    const setFilter = vi.fn();
+    const result = createFilterSetters({ setFilter, fields: [key] })!;
+    result[key]("sim");
+    expect(setFilter).toHaveBeenCalledWith(key, "sim");
+    result[key]("");
+    expect(setFilter).toHaveBeenCalledWith(key, undefined);
   });
 
   it("cytology_up_to_date is a string field", () => {
@@ -410,6 +436,15 @@ describe("generatePrettyFilterLabel", () => {
       expect(generatePrettyFilterLabel("cytology_done", false)).toBe("Realização Citologia: Não");
     });
 
+    it("screening filters → field and option labels", () => {
+      expect(generatePrettyFilterLabel("colorectal_screening", "sim")).toBe(
+        "Rastreio Cancro Cólon e Recto: Sim"
+      );
+      expect(generatePrettyFilterLabel("breast_screening", "N/A")).toBe(
+        "Rastreio Cancro da Mama: Não Aplicável"
+      );
+    });
+
     it("cytology_up_to_date → option label", () => {
       expect(generatePrettyFilterLabel("cytology_up_to_date", "N/A")).toBe(
         "Citologia Actualizada: Não Aplicável"
@@ -439,5 +474,46 @@ describe("generatePrettyFilterLabel", () => {
     it("→ ''", () => {
       expect(generatePrettyFilterLabel("nonexistentField", "someValue")).toBe("");
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Saúde Materna filters (stored in sm.history, grouped in their own section)
+// ---------------------------------------------------------------------------
+
+describe("Saúde Materna filters", () => {
+  it.each([
+    ["trimestre", "2t", "Trimestre: 2º Trimestre"],
+    ["gravidez_planeada", "sim", "Gravidez Planeada: Sim"],
+    ["consulta_pre_concepcional", "nao", "Consulta Pré-Concepcional: Não"],
+    ["alto_risco", "sim", "Gravidez de Alto Risco: Sim"],
+  ])("labels %s with its field and option label", (key, value, label) => {
+    expect(generatePrettyFilterLabel(key, value)).toBe(label);
+  });
+
+  it("offers the form options for each field", () => {
+    expect(getFieldOptions("alto_risco").map((o) => o.value)).toEqual([
+      "sim",
+      "nao",
+    ]);
+    expect(getFieldOptions("gravidez_planeada").map((o) => o.value)).toEqual([
+      "sim",
+      "nao",
+      "desconhecido",
+    ]);
+  });
+
+  it.each([
+    "trimestre",
+    "gravidez_planeada",
+    "consulta_pre_concepcional",
+    "alto_risco",
+  ])("groups %s under the maternal_health section", (key) => {
+    expect(getFilterSection(key)).toBe("maternal_health");
+  });
+
+  it("keeps the section of regular fields and null for unsectioned ones", () => {
+    expect(getFilterSection("smoker")).toBe("clinical_history");
+    expect(getFilterSection("year")).toBeNull();
   });
 });

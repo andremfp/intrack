@@ -7,6 +7,7 @@ import { Loader2, AlertCircle, CheckCircle2, HelpCircle } from "lucide-react";
 import {
   parseCsvFile,
   parseXlsxFile,
+  summarizeImportErrors,
   validateImportData,
 } from "@/imports/helpers";
 import {
@@ -394,7 +395,9 @@ export function ImportConsultationModal({
           `Importação parcial: ${
             created + updated
           } de ${totalRequested} consultas processadas`,
-          `${failedCount} consultas falharam`
+          `${failedCount} consultas falharam. ${
+            summarizeImportErrors(perRowErrors) ?? ""
+          }`.trim()
         );
       } else {
         toasts.success(

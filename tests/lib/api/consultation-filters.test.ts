@@ -261,6 +261,27 @@ describe("applyMGFFilters", () => {
     expect(query.eq).toHaveBeenCalledWith("details->>cytology_up_to_date", "N/A");
   });
 
+  // Saúde Materna trimestre lives in the nested sm.history block
+  it.each([
+    "trimestre",
+    "gravidez_planeada",
+    "consulta_pre_concepcional",
+    "alto_risco",
+  ] as const)("applies the %s filter on details.sm.history", (key) => {
+    const query = makeQuery();
+    applyMGFFilters(query, { [key]: "sim" });
+    expect(query.eq).toHaveBeenCalledWith(`details->sm->history->>${key}`, "sim");
+  });
+
+  it.each(["colorectal_screening", "breast_screening"] as const)(
+    "applies the %s filter on details",
+    (key) => {
+      const query = makeQuery();
+      applyMGFFilters(query, { [key]: "nao" });
+      expect(query.eq).toHaveBeenCalledWith(`details->>${key}`, "nao");
+    }
+  );
+
   // -------------------------------------------------------------------------
   // Age filtering — or() with four unit conversions
   // Precise factors: 52.1429 weeks/yr, 365.25 days/yr

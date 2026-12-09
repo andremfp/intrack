@@ -1382,3 +1382,19 @@ export function validateImportData(
     },
   };
 }
+
+const MAX_IMPORT_ERROR_REASONS = 3;
+
+/**
+ * Joins the distinct failure reasons of an import (first few only) so the
+ * toast can say why rows failed, e.g. that the consultation limit was reached.
+ */
+export function summarizeImportErrors(
+  errors: Array<{ index: number; error: string }>
+): string | undefined {
+  const reasons = [...new Set(errors.map((e) => e.error))].slice(
+    0,
+    MAX_IMPORT_ERROR_REASONS
+  );
+  return reasons.length > 0 ? reasons.join(" ") : undefined;
+}
