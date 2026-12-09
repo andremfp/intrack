@@ -24,7 +24,7 @@ export const ErrorMessages = {
   DELETE_ACCOUNT_FAILED: "Não foi possível eliminar a conta.",
   TOO_MANY_REQUESTS: "Demasiados pedidos. Tente novamente mais tarde.",
   CONSULTATION_LIMIT:
-    "Atingiu o limite de consultas para esta especialidade. Para mais informações contacta contact@intrack.pt.",
+    "Atingiste o limite de consultas para esta especialidade. Para mais informações contacta contact@intrack.pt.",
 } as const;
 
 // Unique constraints that mean "same user, date and NOC already exists".

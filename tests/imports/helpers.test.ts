@@ -6,6 +6,7 @@ import {
   isRowEmpty,
   mapImportRowToConsultation,
   parseCsvLine,
+  summarizeImportErrors,
 } from "@/imports/helpers";
 import { mapHeaderToKey } from "@/imports/mapping";
 import { EXCEL_EPOCH, MS_PER_DAY } from "@/imports/constants";
@@ -371,5 +372,32 @@ describe("mapImportRowToConsultation — type-specific multi-selects", () => {
       map({ "HTA - Medicamentos": "IECA; Banana" }).hta.history
         .medicamentos,
     ).toEqual(["ieca"]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// summarizeImportErrors
+// ---------------------------------------------------------------------------
+
+describe("summarizeImportErrors", () => {
+  it("returns undefined when there are no errors", () => {
+    expect(summarizeImportErrors([])).toBeUndefined();
+  });
+
+  it("lists each distinct reason once", () => {
+    const errors = [
+      { index: 0, error: "Limite" },
+      { index: 1, error: "Limite" },
+      { index: 2, error: "Duplicada" },
+    ];
+    expect(summarizeImportErrors(errors)).toBe("Limite Duplicada");
+  });
+
+  it("caps the number of reasons shown", () => {
+    const errors = ["a", "b", "c", "d"].map((error, index) => ({
+      index,
+      error,
+    }));
+    expect(summarizeImportErrors(errors)).toBe("a b c");
   });
 });
