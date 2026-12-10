@@ -35,7 +35,10 @@ export type FilterFieldType =
   | "trimestre"
   | "gravidez_planeada"
   | "consulta_pre_concepcional"
-  | "alto_risco";
+  | "alto_risco"
+  | "diagnosis"
+  | "new_diagnosis"
+  | "problems";
 
 // UI configuration for filter display - specifies which filters to show and how
 export interface FilterUIConfig {

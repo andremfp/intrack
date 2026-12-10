@@ -38,6 +38,7 @@ InTrack is a Portuguese medical residency consultation tracking app for Family M
 
 - `consultations` table stores all consultation data; specialty-specific fields live in a `details` JSONB column
 - `consultations_mgf` is a Postgres view that denormalizes MGF-specific fields from the JSONB
+- `consultations_mgf` also exposes `diagnosis_codes`, `new_diagnosis_codes` and `problems_codes` (`text[]`, bare ICPC-2 codes like `K86`, normalized from the `"K86 - Description"` / bare entries in `details`). The ICPC filters (`ICPC_FILTER_KEYS` in `src/constants.ts`: diagnosis, new_diagnosis, problems; multi-select, enabled on the consultations table and the Unidade de Saúde metrics tab) use array containment on them, so a consultation must carry all selected codes; fields combine with AND. With a code filter, patient-level metrics use each NOC's latest *matching* consultation.
 - Row-Level Security (RLS) policies enforce per-user data isolation
 - `rate_limits` table tracks API usage per user/operation with time windows
 
