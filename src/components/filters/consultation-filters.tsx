@@ -153,9 +153,8 @@ export function ConsultationFilters({
   const hasRangeErrors = Object.keys(rangeErrors).length > 0;
 
   // Count active filters
-  const activeFilterCount = Object.values(config.filterValues).filter(
-    (v) => v !== undefined && v !== "" && v !== null
-  ).length;
+  const activeFilterCount =
+    Object.values(config.filterValues).filter(hasValue).length;
 
   // Get filter label for display (from applied filters)
   const getFilterLabel = useCallback(
@@ -293,6 +292,7 @@ export function ConsultationFilters({
     "patient_info",
     "elderly",
     "clinical_history",
+    "diagnosis",
     "family_planning",
     "maternal_health",
   ];
@@ -1209,6 +1209,40 @@ export function ConsultationFilters({
             </Select>
           </div>
         );
+
+      // ICPC-2 codes: multi-select, a consultation must carry all of them
+      case "diagnosis":
+      case "new_diagnosis":
+      case "problems": {
+        if (!config.enabledFields.includes(fieldKey)) return null;
+        const field = MGF_FIELDS.find((f) => f.key === fieldKey);
+        if (!field) return null;
+        const selected = getFilterValue(fieldKey);
+        return (
+          <div className="space-y-1.5 sm:col-span-2">
+            <label className="text-xs font-medium text-muted-foreground">
+              {field.label}
+            </label>
+            <div className="[&_label]:hidden [&_.space-y-2]:space-y-1.5 [&_input]:h-8 [&_button]:h-auto [&_button]:py-1">
+              <CodeSearchField
+                field={field}
+                value={Array.isArray(selected) ? (selected as string[]) : []}
+                onUpdate={(value) =>
+                  setFilterValue(
+                    fieldKey,
+                    Array.isArray(value) && value.length > 0 ? value : undefined
+                  )
+                }
+                items={(field.options ?? []) as CodeSearchItem[]}
+                mode="multiple"
+                // Filters carry bare codes; the view columns hold bare codes
+                formatValue={(item) => item.code}
+                codeMinWidth="3rem"
+              />
+            </div>
+          </div>
+        );
+      }
 
       // Idosos ≥ 65 card and História Clínica screening: one option-list dropdown per field
       case "functional_dependency":

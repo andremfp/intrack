@@ -8,6 +8,7 @@ import {
   COMMON_CONSULTATION_FIELDS,
   MGF_CONSULTATION_TYPE_SECTIONS,
   MGF_FIELDS,
+  ICPC_FILTER_KEYS,
   SM_FILTER_KEYS,
 } from "@/constants";
 import type { SpecialtyFieldOption } from "@/constants";
@@ -28,7 +29,10 @@ export type FilterSetters = Record<string, FilterSetter>;
 export type FiltersRecord = Record<string, unknown>;
 
 export const hasValue = (value: unknown) =>
-  value !== undefined && value !== "" && value !== null;
+  value !== undefined &&
+  value !== "" &&
+  value !== null &&
+  !(Array.isArray(value) && value.length === 0);
 
 /**
  * Simple debounce utility for filter inputs
@@ -66,7 +70,12 @@ interface CreateFilterSettersFromSetFilterOptions {
 /**
  * Helper to determine the type of a filter field for type coercion
  */
-function getFieldType(field: string): "string" | "number" | "boolean" {
+function getFieldType(
+  field: string
+): "string" | "number" | "boolean" | "array" {
+  if ((ICPC_FILTER_KEYS as readonly string[]).includes(field)) {
+    return "array";
+  }
   if (
     field === "ageMin" ||
     field === "ageMax" ||
@@ -134,6 +143,9 @@ function mapEnabledFieldsToSetterFields(
       case "gravidez_planeada":
       case "consulta_pre_concepcional":
       case "alto_risco":
+      case "diagnosis":
+      case "new_diagnosis":
+      case "problems":
         setterFields.push(field);
         break;
     }
@@ -170,7 +182,10 @@ export function createFilterSetters(
       let coercedValue: unknown;
 
       // Coerce value to appropriate type
-      if (fieldType === "number") {
+      if (fieldType === "array") {
+        coercedValue =
+          Array.isArray(value) && value.length > 0 ? value.map(String) : undefined;
+      } else if (fieldType === "number") {
         coercedValue = value === "" || value === undefined || value === null
           ? undefined
           : Number(value);
@@ -526,6 +541,12 @@ export function generatePrettyFilterLabel(
       return `Álcool: ${value ? "Sim" : "Não"}`;
     case "drugs":
       return `Drogas: ${value ? "Sim" : "Não"}`;
+    case "diagnosis":
+    case "new_diagnosis":
+    case "problems": {
+      if (!Array.isArray(value) || value.length === 0) return "";
+      return `${getFieldMetadata(key)?.label ?? key}: ${value.join(", ")}`;
+    }
     default: {
       // Generic case for fields with options or simple text fields
       const metadata = getFieldMetadata(key);

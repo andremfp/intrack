@@ -38,6 +38,7 @@ InTrack is a Portuguese medical residency consultation tracking app for Family M
 
 - `consultations` table stores all consultation data; specialty-specific fields live in a `details` JSONB column
 - `consultations_mgf` is a Postgres view that denormalizes MGF-specific fields from the JSONB
+- `consultations_mgf` also exposes `diagnosis_codes`, `new_diagnosis_codes` and `problems_codes` (`text[]`, bare ICPC-2 codes like `K86`, normalized from the `"K86 - Description"` / bare entries in `details`). The ICPC filters (`ICPC_FILTER_KEYS` in `src/constants.ts`: diagnosis, new_diagnosis, problems; multi-select, enabled on the consultations table and the Unidade de Saúde metrics tab) use array containment on them, so a consultation must carry all selected codes; fields combine with AND. With a code filter, patient-level metrics use each NOC's latest *matching* consultation.
 - Row-Level Security (RLS) policies enforce per-user data isolation
 - `rate_limits` table tracks API usage per user/operation with time windows
 
@@ -78,6 +79,8 @@ InTrack is a Portuguese medical residency consultation tracking app for Family M
 **Install scripts:** npm 11.20+ (bundled with Node 26) skips dependency install scripts unless listed in `package.json` `allowScripts`. `esbuild` and `fsevents` are denied (not needed). A new dependency with an install script fails `tests/config/install-scripts.test.ts` until you decide with `npm install-scripts approve|deny <pkg>`.
 
 **Deno lockfile:** `deno.lock` pins what the Deno edge-function tests resolve, and Dependabot does not update it. The Deno tests (`test:rate-limit`, `test`, `test:quiet`) run with `--frozen`, so a stale lock fails the test run and CI (`tests/config/deno-lock.test.ts` keeps the flag in place) instead of being rewritten silently. After any dependency bump (including on Dependabot PR branches, i.e. `/deps`) run `npm run test:rate-limit:lock` and commit the updated `deno.lock`.
+
+**Deno end of life:** Deno announced (Oct 2026) that its team joined Cloudflare, Deno Deploy shuts down around Apr 2027 and runtime development ends around Oct 2027 (open source, community may continue). The only Deno dependencies are the `rate-limit` edge function (Supabase's Deno-based runtime, `deno_version = 2` in `supabase/config.toml`) and its tests/CI (`deno` pinned in `ci.yml`); Deno Deploy is not used. No action while Supabase supports the runtime; track Supabase's announced Deno/Node successor. If that is not clear by mid-2027, move the rate limit into Postgres (SQL function/RPC) and drop the Deno tests, lockfile and CI step.
 
 **Supabase CLI:** pinned to the same version in `ci.yml`, `staging.yml` and `production.yml` (never `latest`); `supabase/config.toml` must stay valid for that version. Bump all three together with the `supabase` devDependency. `tests/config/ci-workflow.test.ts` enforces that the pins equal the locked version. The CLI emits unformatted types, so `sb:local:generate:schema` pipes `src/schema.ts` through `oxfmt` (config in `.oxfmtrc.json`); CI's Verify Types step diffs the result against the committed file, so regenerate it (with the local stack running) whenever the CLI or the schema changes.
 

@@ -517,3 +517,54 @@ describe("Saúde Materna filters", () => {
     expect(getFilterSection("year")).toBeNull();
   });
 });
+
+describe("ICPC-2 code filters", () => {
+  const ICPC_KEYS = ["diagnosis", "new_diagnosis", "problems"] as const;
+
+  it("treats an empty array as no value and a non-empty one as a value", () => {
+    expect(hasValue([])).toBe(false);
+    expect(hasValue(["K86"])).toBe(true);
+  });
+
+  it.each(ICPC_KEYS)("%s setter keeps a code array", (key) => {
+    const setFilter = vi.fn();
+    const setters = createFilterSetters({ setFilter, fields: [key] })!;
+    setters[key](["K86", "T90"]);
+    expect(setFilter).toHaveBeenCalledWith(key, ["K86", "T90"]);
+  });
+
+  it.each(ICPC_KEYS)("%s setter maps empty/undefined to undefined", (key) => {
+    const setFilter = vi.fn();
+    const setters = createFilterSetters({ setFilter, fields: [key] })!;
+    setters[key]([]);
+    setters[key](undefined);
+    expect(setFilter).toHaveBeenNthCalledWith(1, key, undefined);
+    expect(setFilter).toHaveBeenNthCalledWith(2, key, undefined);
+  });
+
+  it.each([
+    ["diagnosis", "Diagnóstico: K86, T90"],
+    ["new_diagnosis", "Novo Diagnóstico: K86, T90"],
+    ["problems", "Problemas: K86, T90"],
+  ])("labels %s with its codes", (key, label) => {
+    expect(generatePrettyFilterLabel(key, ["K86", "T90"])).toBe(label);
+  });
+
+  it("gives no label for an empty code list", () => {
+    expect(generatePrettyFilterLabel("diagnosis", [])).toBe("");
+  });
+
+  it.each(ICPC_KEYS)("groups %s under the diagnosis section", (key) => {
+    expect(getFilterSection(key)).toBe("diagnosis");
+  });
+
+  it("builds one badge per set field and none for empty lists", () => {
+    const badges = buildFilterBadgeConfigs({
+      values: { diagnosis: ["K86"], problems: [] },
+      getLabel: (key) => generatePrettyFilterLabel(key, key === "diagnosis" ? ["K86"] : []),
+    });
+    expect(badges).toEqual([
+      { id: "diagnosis", label: "Diagnóstico: K86", removeKey: "diagnosis" },
+    ]);
+  });
+});

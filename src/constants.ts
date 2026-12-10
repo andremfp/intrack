@@ -767,6 +767,18 @@ export const SM_FILTER_KEYS = [
   "alto_risco",
 ] as const;
 
+/**
+ * ICPC-2 code fields that can be filtered. Each key maps to a normalized
+ * `<key>_codes` text[] column on `consultations_mgf` (bare codes such as "K86",
+ * whatever format the entry was stored in); a consultation must carry all the
+ * selected codes.
+ */
+export const ICPC_FILTER_KEYS = [
+  "diagnosis",
+  "new_diagnosis",
+  "problems",
+] as const;
+
 export const GESTATIONAL_AGE_PATTERN = /^(?:[1-9]|[1-3]\d|4[0-2])\+[0-6]$/;
 
 const YES_NO_UNKNOWN_OPTIONS = [
@@ -1118,6 +1130,7 @@ export const CONSULTATIONS_ENABLED_FIELDS: FilterFieldType[] = [
   "vaccination_plan",
   "alcohol",
   "drugs",
+  ...ICPC_FILTER_KEYS,
 ];
 
 /**
@@ -1158,6 +1171,7 @@ export const METRICS_CONSULTATIONS_ENABLED_FIELDS: FilterFieldType[] = [
   "polypharmacy",
   "alcohol",
   "drugs",
+  ...ICPC_FILTER_KEYS,
   ...SM_FILTER_KEYS,
 ];
 
