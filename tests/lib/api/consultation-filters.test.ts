@@ -354,4 +354,38 @@ describe("applyMGFFilters", () => {
     expect(query.eq).toHaveBeenCalledWith("type", "SA");
     expect(query.neq).toHaveBeenCalledWith("type", "AM");
   });
+  // -------------------------------------------------------------------------
+  // ICPC-2 code filters → normalized text[] view columns, all codes required
+  // -------------------------------------------------------------------------
+  describe("ICPC-2 code filters", () => {
+    it.each([
+      ["diagnosis", "diagnosis_codes"],
+      ["new_diagnosis", "new_diagnosis_codes"],
+      ["problems", "problems_codes"],
+    ] as const)(
+      "applies %s as array containment on %s (all codes must be present)",
+      (key, column) => {
+        const query = makeQuery();
+        applyMGFFilters(query, { [key]: ["K86", "T90"] });
+        expect(query.contains).toHaveBeenCalledTimes(1);
+        expect(query.contains).toHaveBeenCalledWith(column, ["K86", "T90"]);
+      }
+    );
+
+    it("combines the three fields with AND (one contains call each)", () => {
+      const query = makeQuery();
+      applyMGFFilters(query, {
+        diagnosis: ["K86"],
+        new_diagnosis: ["T90"],
+        problems: ["R05"],
+      });
+      expect(query.contains).toHaveBeenCalledTimes(3);
+    });
+
+    it("ignores empty arrays and unset fields", () => {
+      const query = makeQuery();
+      applyMGFFilters(query, { diagnosis: [], problems: undefined });
+      expect(query.contains).not.toHaveBeenCalled();
+    });
+  });
 });

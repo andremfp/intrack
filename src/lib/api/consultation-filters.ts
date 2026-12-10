@@ -1,4 +1,4 @@
-import { SM_FILTER_KEYS } from "@/constants";
+import { ICPC_FILTER_KEYS, SM_FILTER_KEYS } from "@/constants";
 
 /**
  * Single source of truth for the consultation filter shape.
@@ -38,6 +38,10 @@ export type ConsultationsFilters = {
   gravidez_planeada?: string;
   consulta_pre_concepcional?: string;
   alto_risco?: string;
+  /** ICPC-2 codes (e.g. "K86"); a consultation must carry all of them. */
+  diagnosis?: string[];
+  new_diagnosis?: string[];
+  problems?: string[];
   school_level?: string;
   profession?: string;
   professional_situation?: string;
@@ -240,6 +244,14 @@ export function applyMGFFilters<Q extends FilterableQuery>(
     const value = filters[key];
     if (value) {
       q = q.eq(`details->sm->history->>${key}`, value);
+    }
+  }
+
+  // ICPC-2 codes: normalized text[] view columns, every selected code required
+  for (const key of ICPC_FILTER_KEYS) {
+    const codes = filters[key];
+    if (codes && codes.length > 0) {
+      q = q.contains(`${key}_codes`, codes);
     }
   }
 
