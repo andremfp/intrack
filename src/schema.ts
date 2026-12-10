@@ -207,12 +207,15 @@ export type Database = {
           created_at: string
           date: string
           details: NonNullable<Json>
+          diagnosis_codes: string[] | null
           drugs: boolean | null
           family_type: string | null
           favorite: boolean
           id: string
           location: string
+          new_diagnosis_codes: string[] | null
           presential: boolean | null
+          problems_codes: string[] | null
           process_number: number
           professional_situation: string | null
           school_level: string | null
